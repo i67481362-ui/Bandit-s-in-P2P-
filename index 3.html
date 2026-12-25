@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bandits in P2P</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#000;--card:#101012;--card2:#18181b;--line:#242428;--fg:#fff;--dim:#8e8e93;--dim2:#5c5c61;--bad:#ff5b5b;--r:18px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;justify-content:center;min-height:100vh}
+#app{width:100%;max-width:460px;min-height:100vh;display:flex;flex-direction:column;position:relative}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + var(--sat)) 18px 10px;background:linear-gradient(#000 70%,rgba(0,0,0,0))}
+.brand{display:flex;align-items:center;gap:10px}.brand b{display:block;font-weight:900;letter-spacing:.6px;font-size:14px;line-height:1.05}.brand small{display:block;font-size:9px;letter-spacing:1.2px;color:var(--dim);font-weight:700;margin-top:2px}
+.ibs{display:flex;gap:8px}.ib{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;text-decoration:none}
+.ib svg{width:18px;height:18px}.dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+main{flex:1;padding:4px 16px calc(96px + var(--sab))}
+#screen>*{animation:in .22s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;display:flex;padding:8px 6px calc(8px + var(--sab));background:rgba(8,8,9,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:30}
+#nav button{flex:1;background:none;border:0;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;padding:4px 0}
+#nav svg{width:22px;height:22px}#nav button.on{color:#fff}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h2{font-size:22px;margin:8px 2px 4px;letter-spacing:-.3px}h3{font-size:15px;margin:22px 2px 10px}
+.dim{color:var(--dim)}.sm{font-size:12.5px}.xs{font-size:11.5px}.b{font-weight:700}.ctr{text-align:center}.r{text-align:right}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card.hero{background:linear-gradient(150deg,#1b1b1e,#050505);padding:20px}
+.big{font-size:34px;font-weight:800;letter-spacing:-1px;margin-top:2px}.mid{font-size:20px;font-weight:800;letter-spacing:-.4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.row.top{align-items:flex-start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;min-width:0}.stat .l{color:var(--dim);font-size:11px}.stat .v{font-weight:800;font-size:15px;margin-top:3px;overflow-wrap:anywhere}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{background:#1a1a1d;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:2px 8px;margin:4px 4px 0 0}.tag.warn{border-color:#6b3030;color:#ff9b9b}.tag.good{border-color:#444;color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:15px;background:#fff;color:#000;text-align:center;text-decoration:none;transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.98)}.btn.ghost{background:var(--card2);color:#fff;border:1px solid var(--line)}.btn.red{background:none;border:1px solid var(--bad);color:var(--bad)}.btn.s{width:auto;padding:9px 16px;font-size:13px;border-radius:11px}.btn:disabled{opacity:.35;pointer-events:none}.btn+.btn{margin-top:10px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:3px;margin:10px 0}.seg button{flex:1;background:none;border:0;border-radius:10px;padding:9px 4px;font-weight:700;font-size:13px;color:var(--dim)}.seg button.on{background:#fff;color:#000}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px;font-size:16px;outline:none}input:focus,select:focus,textarea:focus{border-color:#777}
+label{display:block;color:var(--dim);font-size:12px;margin:13px 2px 6px}select{appearance:none}textarea{font-size:12px;min-height:84px;font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+.offer{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}.offer .p{font-size:21px;font-weight:800;letter-spacing:-.4px}
+.link{display:block;text-decoration:none}.status{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:#1d1d20;border:1px solid var(--line)}.status.act{background:#fff;color:#000;border-color:#fff}.status.bad{color:#ff9b9b;border-color:#6b3030}
+.banner{background:#16100a;border:1px solid #4a3a22;border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:13px}.banner b{display:block;margin-bottom:2px}.banner span{color:#c9b48a}.banner.red{background:#1a0d0d;border-color:#5a2a2a}.banner.red span{color:#e0a0a0}
+.bar{height:8px;background:#222;border-radius:6px;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:#fff;border-radius:6px;transition:width .5s ease}
+.chart{position:relative;touch-action:pan-y;margin-top:8px}.chart svg{width:100%;height:auto;display:block;overflow:visible}.chart .line{fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}.chart .area{fill:rgba(255,255,255,.07);stroke:none}.chart .cursor{stroke:#555;stroke-width:1;opacity:0;vector-effect:non-scaling-stroke}.chart .pt{fill:#fff;opacity:0}.chart.on .cursor,.chart.on .pt{opacity:1}
+.chart .tip{position:absolute;top:-4px;left:0;background:#222;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none}.chart.on .tip{opacity:1}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:9.5px;color:var(--dim)}.bars i{display:block;width:100%;background:#fff;border-radius:4px 4px 0 0;min-height:2px}.bars i.neg{background:var(--bad)}
+.steps{display:flex;gap:4px;margin:6px 0 12px}.steps i{flex:1;height:4px;border-radius:3px;background:#2a2a2e}.steps i.on{background:#fff}
+.msg{border-radius:14px;padding:9px 12px;margin-bottom:7px;font-size:13px;max-width:92%}.msg.m{background:#1b1b1f}.msg.me{background:#fff;color:#000;margin-left:auto}.msg.sys{background:none;border:1px dashed var(--line);color:var(--dim);max-width:100%;font-size:12px}
+.receipt{background:#fff;color:#000;border-radius:14px;padding:14px;font-size:13px;margin:8px 0}.stmt{font-size:12.5px;border-top:1px solid var(--line);margin-top:8px}.stmt div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.back{background:none;border:0;color:var(--dim);font-size:14px;padding:6px 2px;margin-bottom:2px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;color:#fff;display:block}.tile svg{width:22px;height:22px;margin-bottom:9px}.tile b{display:block;font-size:13.5px}.tile small{color:var(--dim);font-size:11px}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:8px;font-size:14px}.opt.ok{border-color:#fff}.opt.no{border-color:var(--bad);color:#ff9b9b}
+#sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:none;align-items:flex-end;justify-content:center}#sheet-bg.on{display:flex}
+#sheet{width:100%;max-width:460px;max-height:88vh;overflow:auto;background:#0d0d0f;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:20px 18px calc(22px + var(--sab));animation:up .22s ease}@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#toast{position:fixed;top:calc(10px + var(--sat));left:50%;transform:translate(-50%,-90px);width:92%;max-width:420px;background:#161618;border:1px solid #333;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;z-index:80;transition:transform .3s ease;pointer-events:none}#toast.on{transform:translate(-50%,0)}
+#onboard{position:fixed;inset:0;background:#000;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;padding:28px}#onboard.on{display:flex}
+.warn-line{color:#c9b48a;font-size:12px;margin-top:8px}.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.vid{display:flex;gap:12px;align-items:center;margin-bottom:10px}.vid img{width:96px;height:54px;border-radius:8px;object-fit:cover;flex:none;background:#111}.player{width:100%;border-radius:14px;background:#000;margin-top:10px;max-height:60vh}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 220 220"><circle cx="110" cy="110" r="95" fill="none" stroke="#fff" stroke-width="10"/><line x1="110" y1="45" x2="110" y2="75" stroke="#fff" stroke-width="14"/><line x1="110" y1="145" x2="110" y2="175" stroke="#fff" stroke-width="14"/></svg>
+      <div><b>BANDITS<br>IN P2P</b><small>СИМУЛЯТОР · ВСЁ ВИРТУАЛЬНО</small></div>
+    </div>
+    <div class="ibs" id="ibs"></div>
+  </header>
+  <main><div id="screen"></div></main>
+  <nav id="nav"></nav>
+</div>
+<div id="sheet-bg"><div id="sheet"></div></div>
+<div id="toast"></div>
+<div id="onboard"></div>
+<script>
+'use strict';
+// BANDITS IN P2P — игровое ядро. Чистая логика без DOM: работает в браузере и в Node (тесты).
+// Деньги и USDT хранятся целыми в сотых долях (1 ₽ = 100, 1 USDT = 100). Цена — в сотых ₽ за 1 USDT.
+(function (root) {
+const CFG = {
+  START_CARDS: [['Белая карта', '1190', 2000000], ['Чёрная карта', '4821', 1000000]],
+  START_HP: 100,
+  TICK_MS: 30000, CATCHUP_MAX: 240,
+  ANCHOR: 9200, VOL: 0.0015,
+  TAKER_BP: 10, MAKER_BP: 0, HALF_SPREAD_BP: 40,
+  PAY_WINDOW: 180000, OFFER_TTL: 300000, DISPUTE_MS: 20000, AUTO_DISPUTE_MS: 600000,
+  BLOCK_MS: 120000, BLOCK_CHANCE: 0.12,
+  EVENT_CHANCE: 0.04, EVENT_TICKS: [12, 24], EVENT_STRENGTH: 1,
+  AD_TTL: 30 * 60000, MAX_ACTIVE: 5, MAX_ADS: 3, LEDGER_MAX: 1000, ORDERS_MAX: 300
+};
+const METHODS = { card: 'Перевод по номеру карты', sbp: 'СБП', account: 'Перевод на счёт', wallet: 'Электронный кошелёк' };
+const LEVELS = [
+  { n: 'Новичок', xp: 0, cap: 5000, unlock: 'Старт: честные контрагенты, лимит ордера 50 USDT' },
+  { n: 'Ученик P2P', xp: 50, cap: 10000, unlock: 'Свои объявления, контрагент VegaTrade, ложные оплаты, лимит 100 USDT' },
+  { n: 'Начинающий трейдер', xp: 150, cap: 20000, unlock: 'Контрагент GreyBank, подмена реквизитов, лимит 200 USDT' },
+  { n: 'Опытный трейдер', xp: 350, cap: 40000, unlock: 'Расширенная аналитика, контрагент NightOwl, лимит 400 USDT' },
+  { n: 'Профессионал', xp: 700, cap: 80000, unlock: 'Лимит ордера 800 USDT' },
+  { n: 'Эксперт', xp: 1200, cap: 150000, unlock: 'Лимит ордера 1 500 USDT' },
+  { n: 'Мастер P2P', xp: 2000, cap: 300000, unlock: 'Лимит ордера 3 000 USDT' }
+];
+const MERCHANTS = [
+  { id: 'fox', name: 'TradeFox', rep: 98.8, trades: 4210, minLevel: 0, methods: ['card', 'sbp'], speed: 1, p: { slow: .05 } },
+  { id: 'swift', name: 'SwiftPay', rep: 99.2, trades: 6020, minLevel: 0, methods: ['sbp'], speed: .8, p: { slow: .03 } },
+  { id: 'king', name: 'RubleKing', rep: 97.4, trades: 1830, minLevel: 0, methods: ['card', 'account'], speed: 1.1, p: { slow: .08 } },
+  { id: 'orbit', name: 'OrbitFin', rep: 96.1, trades: 2300, minLevel: 0, methods: ['sbp', 'account'], speed: 1.2, p: { slow: .1 } },
+  { id: 'nord', name: 'NordCoin', rep: 93.5, trades: 760, minLevel: 1, methods: ['account', 'wallet'], speed: 1.4, p: { slow: .25, ghost: .05 } },
+  { id: 'vega', name: 'VegaTrade', rep: 90.8, trades: 420, minLevel: 1, methods: ['card', 'wallet'], speed: 1, p: { slow: .1, fake: .18 } },
+  { id: 'grey', name: 'GreyBank', rep: 87.9, trades: 150, minLevel: 2, methods: ['card', 'account'], speed: 1, p: { swap: .3, slow: .1, fake: .1 } },
+  { id: 'owl', name: 'NightOwl', rep: 76.0, trades: 38, minLevel: 3, methods: ['wallet', 'card'], speed: 1, tooGood: true, p: { fake: .4, swap: .35, ghost: .1 } }
+];
+const SCEN = [
+  { id: 'calm', name: 'Спокойный рынок', drift: 0, vol: 1 },
+  { id: 'growth', name: 'Рост спроса на USDT', drift: 0.0002, vol: 1.2 },
+  { id: 'decline', name: 'Охлаждение рынка', drift: -0.0002, vol: 1.2 },
+  { id: 'turb', name: 'Турбулентность', drift: 0, vol: 2.2 }
+];
+const EVT = {
+  demand_surge: { title: 'Резкий рост спроса', text: 'Покупатели скупают USDT: курс растёт, предложений меньше.', demand: .04, liq: .8 },
+  demand_drop: { title: 'Падение спроса', text: 'Интерес к покупке USDT падает: курс снижается.', demand: -.04, supply: .03 },
+  liquidity_short: { title: 'Дефицит ликвидности', text: 'Объявлений мало, спред шире.', liq: .5, spread: 1.6 },
+  spread_change: { title: 'Изменение спреда', text: 'Разница цен покупки и продажи выросла вдвое.', spread: 2 },
+  fee_up: { title: 'Повышение комиссий', text: 'Комиссия сделок временно выше.', fee: 3 },
+  good_offers: { title: 'Выгодные предложения', text: 'Появились цены лучше рыночных. Проверяйте надёжность контрагента.', lucky: .3 },
+  behavior_shift: { title: 'Контрагенты стали медленнее', text: 'Подтверждения платежей идут дольше обычного.', slow: 2 },
+  fraud_risk: { title: 'Повышенный риск мошенничества', text: 'Мошеннические схемы и блокировки карт происходят чаще.', fraud: 2 }
+};
+const VERIFY = [
+  { q: 'Продавец просит перевести деньги на другой номер карты «из-за сбоя». Что делать?', o: ['Перевести на новый номер', 'Оплачивать только по реквизитам внутри сделки', 'Перевести половину'], c: 1 },
+  { q: 'Покупатель прислал скриншот оплаты. Когда отпускать USDT?', o: ['Сразу', 'После проверки поступления на карту', 'Через час'], c: 1 },
+  { q: 'Что делать, если вас просят продиктовать код из СМС?', o: ['Назвать код', 'Не сообщать никому', 'Назвать половину'], c: 1 }
+];
+const STATUS = {
+  await_pay: 'Ждёт вашей оплаты', paid: 'Ждёт подтверждения продавца', await_buyer: 'Ждёт оплаты покупателя', buyer_paid: 'Проверьте поступление',
+  dispute: 'Спор', completed: 'Завершён', cancelled: 'Отменён', expired: 'Просрочен', scam_loss: 'Потеря: мошенничество',
+  released_unpaid: 'Потеря: отпущено без оплаты', dispute_won: 'Спор выигран'
+};
+const ACTIVE = ['await_pay', 'paid', 'await_buyer', 'buyer_paid', 'dispute'];
+const isActive = o => ACTIVE.includes(o.status);
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const err = e => ({ ok: false, error: e });
+const level = S => { let i = 0; LEVELS.forEach((l, k) => { if (S.xp >= l.xp) i = k; }); return i; };
+const dayKey = t => new Date(t).toISOString().slice(0, 10);
+const cardOf = (S, id) => S.cards.find(c => c.id === id);
+
+function led(S, t, unit, delta, kind, ref, card) {
+  S.ledger.unshift({ id: S.seq++, t, unit, delta, kind, ref: ref == null ? null : ref, card: card || null });
+  if (S.ledger.length > CFG.LEDGER_MAX) S.ledger.length = CFG.LEDGER_MAX;
+  S.rev++;
+}
+const rubAdd = (S, t, c, d, kind, ref) => { c.bal += d; led(S, t, 'RUB', d, kind, ref, c.id); };
+const usdtAdd = (S, t, d, kind, ref) => { S.usdt += d; led(S, t, 'USDT', d, kind, ref); };
+const hpAdd = (S, t, d, kind, ref) => { if (!d) return; S.hp += d; led(S, t, 'HP', d, kind, ref); };
+function xpAdd(S, t, d, kind, ref) {
+  if (d <= 0) return;
+  S.xp += d; led(S, t, 'XP', d, kind, ref);
+  const lv = level(S);
+  while (S.lvlRewarded < lv) {
+    S.lvlRewarded++;
+    hpAdd(S, t, 20 * S.lvlRewarded, 'level_up', S.lvlRewarded);
+    note(S, t, `Новый уровень: «${LEVELS[S.lvlRewarded].n}». Награда ${20 * S.lvlRewarded} HP. ${LEVELS[S.lvlRewarded].unlock}`, 'level');
+  }
+}
+function note(S, t, text, kind) {
+  S.notes.unshift({ id: S.seq++, t, text, kind: kind || 'info', read: false });
+  if (S.notes.length > 60) S.notes.length = 60;
+  S.rev++;
+}
+const repAdd = (S, d) => { S.rep.score = clamp(S.rep.score + d, 0, 100); };
+
+// ---------- рынок ----------
+function getMods(m) {
+  const r = { demand: 0, supply: 0, spread: 1, fee: 1, lucky: 0, fraud: 1, liq: 1, slow: 1 };
+  for (const e of m.events) {
+    if (e.until <= m.tickN) continue;
+    const T = EVT[e.type], s = e.strength;
+    r.demand += (T.demand || 0) * s; r.supply += (T.supply || 0) * s; r.lucky += (T.lucky || 0) * s;
+    for (const k of ['spread', 'fee', 'fraud', 'liq', 'slow']) if (T[k]) r[k] *= Math.pow(T[k], s);
+  }
+  return r;
+}
+const activeEvents = S => S.market.events.filter(e => e.until > S.market.tickN);
+
+function newMarket(now, rng) {
+  const m = { ref: CFG.ANCHOR + Math.round((rng() - .5) * 100), anchor: CFG.ANCHOR, demand: .5, supply: .5, hist: [], tickN: 0, lastTick: now,
+    scen: 0, events: [], volBuy: 0, volSell: 0, offers: { buy: [], sell: [] }, offersExp: { buy: 0, sell: 0 } };
+  return m;
+}
+function stepMarket(S, t, rng) {
+  const m = S.market; m.tickN++;
+  const mods = getMods(m);
+  if (m.tickN % 80 === 0) m.scen = Math.floor(rng() * SCEN.length);
+  const sc = SCEN[m.scen];
+  m.anchor = clamp(m.anchor + sc.drift * m.anchor + (CFG.ANCHOR - m.anchor) * .02, CFG.ANCHOR * .95, CFG.ANCHOR * 1.05);
+  const imb = m.demand - m.supply;
+  const shock = (rng() - .5) * 2 * CFG.VOL * m.ref * sc.vol;
+  m.ref = clamp(Math.round(m.ref + (m.anchor - m.ref) * .05 + imb * .006 * m.ref + shock), CFG.ANCHOR * .9, CFG.ANCHOR * 1.1);
+  m.demand = clamp(m.demand + (.5 - m.demand) * .1 + mods.demand, .05, .95);
+  m.supply = clamp(m.supply + (.5 - m.supply) * .1 + mods.supply, .05, .95);
+  m.volBuy = Math.round(m.volBuy * .94 + (2500 + rng() * 1500) * (.4 + m.demand));
+  m.volSell = Math.round(m.volSell * .94 + (2500 + rng() * 1500) * (.4 + m.supply));
+  m.hist.push({ t, p: m.ref }); if (m.hist.length > 300) m.hist.shift();
+  for (const e of m.events) if (e.until === m.tickN) note(S, t, `Событие рынка закончилось: ${e.title}`, 'market');
+  m.events = m.events.filter(e => e.until + 20 > m.tickN);
+  if (activeEvents(S).length < 2 && rng() < CFG.EVENT_CHANCE) spawnEvent(S, t, rng);
+  S.rev++;
+}
+function spawnEvent(S, t, rng, type) {
+  const m = S.market, keys = Object.keys(EVT), ty = type || keys[Math.floor(rng() * keys.length)];
+  const d = CFG.EVENT_TICKS[0] + Math.floor(rng() * (CFG.EVENT_TICKS[1] - CFG.EVENT_TICKS[0]));
+  m.events.push({ id: S.seq++, type: ty, title: EVT[ty].title, text: EVT[ty].text, strength: CFG.EVENT_STRENGTH, until: m.tickN + d });
+  note(S, t, `Событие рынка: ${EVT[ty].title}. ${EVT[ty].text}`, 'market');
+}
+function rateInfo(S) {
+  const m = S.market, h = m.hist.map(x => x.p), n = h.length;
+  const avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+  const sma10 = avg(h.slice(-10)), sma30 = avg(h.slice(-30));
+  const rets = []; for (let i = Math.max(1, n - 20); i < n; i++) rets.push((h[i] - h[i - 1]) / h[i - 1]);
+  const mu = avg(rets), vol = Math.sqrt(avg(rets.map(r => (r - mu) ** 2))) * 100;
+  const base = h[Math.max(0, n - 21)] || m.ref, mods = getMods(m);
+  return { ref: m.ref, change: (m.ref - base) / base * 100, sma10, sma30, vol, trend: m.ref > sma30 * 1.0005 ? 'up' : m.ref < sma30 * .9995 ? 'down' : 'flat',
+    demand: Math.round(m.demand * 100), supply: Math.round(m.supply * 100), spreadBp: CFG.HALF_SPREAD_BP * 2 * mods.spread, feeBp: Math.round(CFG.TAKER_BP * mods.fee),
+    volBuy: m.volBuy, volSell: m.volSell, avg: avg(h.slice(-60)), scen: SCEN[m.scen].name };
+}
+
+function pickBehavior(mc, side, mods, rng) {
+  const f = mods.fraud, r = rng(); let acc = 0;
+  const list = side === 'sell' ? [['fake', mc.p.fake || 0, f], ['ghost', mc.p.ghost || 0, 1], ['slow', mc.p.slow || 0, mods.slow]]
+    : [['swap', mc.p.swap || 0, f], ['slow', mc.p.slow || 0, mods.slow]];
+  for (const [b, p, k] of list) { acc += p * k; if (r < acc) return b; }
+  return 'honest';
+}
+
+function genOffers(S, side, now, rng) {
+  const m = S.market, mods = getMods(m), lv = level(S);
+  const pool = MERCHANTS.filter(x => x.minLevel <= lv).sort(() => rng() - .5);
+  const n = Math.max(3, Math.min(pool.length, Math.round(6 * mods.liq)));
+  const out = [];
+  for (const mc of pool.slice(0, n)) {
+    const half = CFG.HALF_SPREAD_BP / 10000 * mods.spread, margin = rng() * .005;
+    let k = side === 'buy' ? 1 + half + margin : 1 - half - margin, lucky = false;
+    if (mc.tooGood) k = side === 'buy' ? 1 - .006 - rng() * .01 : 1 + .006 + rng() * .01;
+    else if (rng() < .06 + mods.lucky) { lucky = true; k = side === 'buy' ? 1 - .002 - rng() * .012 : 1 + .002 + rng() * .012; }
+    const avail = Math.round((60 + rng() * 400) * mods.liq) * 100;
+    out.push({ id: 'f' + S.seq++, mid: mc.id, side, price: Math.round(m.ref * k), min: 1000 + Math.floor(rng() * 4) * 500, avail,
+      method: mc.methods[Math.floor(rng() * mc.methods.length)], lucky, exp: now + CFG.OFFER_TTL });
+  }
+  out.sort((a, b) => side === 'buy' ? a.price - b.price : b.price - a.price);
+  return out;
+}
+function getOffers(S, side, now, rng) {
+  const m = S.market;
+  if (!m.offers[side].length || now >= m.offersExp[side]) { m.offers[side] = genOffers(S, side, now, rng || Math.random); m.offersExp[side] = now + CFG.OFFER_TTL; S.rev++; }
+  return m.offers[side];
+}
+const merchantOf = id => MERCHANTS.find(x => x.id === id);
+function offerTags(S, off) {
+  const mc = merchantOf(off.mid), ref = S.market.ref, tags = [];
+  if (mc.trades < 100) tags.push('Новый аккаунт');
+  if (mc.rep < 90) tags.push('Низкий % выполнения');
+  const better = off.side === 'buy' ? (ref - off.price) / ref : (off.price - ref) / ref;
+  if (better > .005) tags.push(mc.tooGood ? 'Подозрительно выгодно' : 'Выгодно');
+  return tags;
+}
+
+function quote(S, side, price, usdt) {
+  const feeBp = Math.round(CFG.TAKER_BP * getMods(S.market).fee);
+  const gross = side === 'buy' ? Math.ceil(usdt * price / 100) : Math.floor(usdt * price / 100);
+  const fee = Math.ceil(gross * feeBp / 10000), ref = S.market.ref;
+  return { gross, fee, feeBp, total: side === 'buy' ? gross + fee : gross - fee,
+    spreadBp: Math.round((side === 'buy' ? price - ref : ref - price) / ref * 10000) };
+}
+
+// ---------- состояние ----------
+function newState(name, now, rng) {
+  rng = rng || Math.random;
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const S = { v: 2, seq: 1, rev: 0, player: { id: 'BP-' + Array.from({ length: 6 }, () => A[Math.floor(rng() * 32)]).join(''), name, createdAt: now },
+    cards: CFG.START_CARDS.map(([n, l, b], i) => ({ id: 'c' + (i + 1), name: n, last4: l, bal: 0, hold: 0, blockedUntil: 0, blockReason: '', verifyQ: -1 })),
+    usdt: 0, usdtHold: 0, cost: 0, hp: 0, xp: 0, lvlRewarded: 0, rep: { score: 50, clean: 0 }, market: newMarket(now, rng), orders: [], ads: [], ledger: [], blocks: [], notes: [],
+    stats: { orders: 0, completed: 0, cancelled: 0, expired: 0, disputes: 0, disputesWon: 0, scamLost: 0, scamAvoided: 0, buys: 0, sells: 0, adFills: 0,
+      profit: 0, turnover: 0, fees: 0, spreadSum: 0, spreadN: 0, errors: [], byMethod: {}, daily: {}, worth: [] },
+    tasks: {}, academy: { done: {} }, scam: {}, flags: {} };
+  S.cards.forEach((c, i) => rubAdd(S, now, c, CFG.START_CARDS[i][2], 'start'));
+  hpAdd(S, now, CFG.START_HP, 'start');
+  for (let i = 0; i < 60; i++) { S.market.hist.push({ t: now - (60 - i) * CFG.TICK_MS, p: S.market.ref }); }
+  for (let i = 0; i < 60; i++) { const t = now - (60 - i) * CFG.TICK_MS; stepMarket(S, t, rng); S.market.hist.splice(0, 1); S.market.hist[S.market.hist.length - 1].t = t; }
+  S.market.events = []; S.market.tickN = 0; S.market.lastTick = now;
+  note(S, now, 'Добро пожаловать в BANDITS IN P2P! Всё в игре виртуальное: деньги, USDT и сделки — симуляция.', 'info');
+  return S;
+}
+function worth(S) { return S.cards.reduce((s, c) => s + c.bal, 0) + Math.round(S.usdt * S.market.ref / 100); }
+
+// ---------- закрытие ордера и награды ----------
+const REV = {
+  completed: o => ({ ok: ['Сделка завершена по правилам, эскроу освободил средства.'], mistakes: o.err ? [errText(o.err)] : [], missed: [], advice: ['Сравнивайте цену с рыночной и учитывайте комиссию и спред.'] }),
+  scam_loss: () => ({ ok: [], mistakes: ['Вы оплатили по новым реквизитам из чата, и резерв сгорел.'], missed: ['Реквизиты изменились в середине сделки.', 'Контрагент торопил с оплатой.'], advice: ['Платите только по реквизитам внутри ордера.', 'При смене реквизитов отмените ордер и сообщите в поддержку.'] }),
+  released_unpaid: () => ({ ok: [], mistakes: ['Вы отпустили USDT, не увидев поступления на карту.'], missed: ['Скриншот оплаты можно подделать.', 'В выписке карты не было зачисления.'], advice: ['Отпускайте USDT только после поступления денег на карту.', 'При сомнении откройте спор.'] }),
+  dispute_won: o => ({ ok: [o.disputeBy === 'player' ? 'Вы проверили выписку карты и открыли спор. USDT вернулся.' : 'Платформа сама вернула USDT по спору.'], mistakes: o.disputeBy === 'player' ? [] : ['Вы не проверили поступление вовремя.'], missed: [], advice: ['Всегда сверяйте выписку карты, а не скриншот.'] }),
+  cancelled: () => ({ ok: ['Вы отменили ордер до оплаты. Резерв возвращён.'], mistakes: [], missed: [], advice: [] }),
+  expired: () => ({ ok: [], mistakes: [], missed: ['Время на оплату вышло.'], advice: ['Следите за таймером и сразу оплачивайте ордер.'] })
+};
+function errText(e) {
+  return { unjustified_dispute: 'Вы открыли спор, хотя деньги уже поступили.', premature_dispute: 'Вы открыли спор слишком рано.', swap_followed: 'Вы последовали за новыми реквизитами.',
+    released_without_payment: 'Вы отпустили USDT без оплаты.', late_confirm: 'Вы не подтвердили получение вовремя.' }[e] || e;
+}
+function bumpMethod(S, method, k) { const b = S.stats.byMethod[method] || (S.stats.byMethod[method] = { n: 0, ok: 0, fail: 0, profit: 0 }); b[k.f]++; b.n++; b.profit += k.profit || 0; }
+
+function finalize(S, o, t, status, a) {
+  if (o.settled) return false;
+  a = a || {};
+  o.settled = true; o.status = status; o.closedAt = t; o.profit = a.profit || 0;
+  if (a.err) { o.err = a.err; S.stats.errors.unshift({ t, code: a.err, order: o.id }); if (S.stats.errors.length > 50) S.stats.errors.length = 50; }
+  const st = S.stats, win = status === 'completed' || status === 'dispute_won';
+  if (status === 'completed') { st.completed++; if (o.side === 'buy') st.buys++; else st.sells++; }
+  else if (status === 'cancelled') st.cancelled++;
+  else if (status === 'expired') st.expired++;
+  else if (status === 'dispute_won') { st.disputesWon++; st.scamAvoided++; }
+  else st.scamLost++;
+  if (o.disputed) st.disputes++;
+  if (status === 'completed') { st.turnover += o.gross; st.fees += o.fee; st.spreadSum += o.spreadBp; st.spreadN++; }
+  st.profit += o.profit;
+  const dk = dayKey(t), d = st.daily[dk] || (st.daily[dk] = { profit: 0, n: 0 }); d.profit += o.profit; if (win) d.n++;
+  if (status === 'completed' || status === 'dispute_won' || status === 'scam_loss' || status === 'released_unpaid')
+    bumpMethod(S, o.method, { f: win ? 'ok' : 'fail', profit: o.profit });
+  if (win || status === 'scam_loss' || status === 'released_unpaid') { st.worth.push({ t, v: worth(S) }); if (st.worth.length > 200) st.worth.shift(); }
+  xpAdd(S, t, a.xp || 0, 'order', o.id); hpAdd(S, t, a.hp || 0, 'order', o.id);
+  if (a.rep) repAdd(S, a.rep);
+  if (status === 'completed' && !o.err) S.rep.clean++;
+  o.review = (REV[status] || REV.completed)(o);
+  o.msgs.push({ t, from: 'sys', text: STATUS[status] + '.' });
+  note(S, t, `Ордер №${o.id} · ${o.merchant}: ${STATUS[status]}`, 'order');
+  S.market.demand = clamp(S.market.demand + (o.side === 'buy' ? 1 : -1) * Math.min(.05, o.usdt / 500000), .05, .95);
+  trimOrders(S); S.rev++;
+  return true;
+}
+function trimOrders(S) {
+  if (S.orders.length <= CFG.ORDERS_MAX) return;
+  const keep = S.orders.filter(isActive), closed = S.orders.filter(o => !isActive(o)).slice(0, CFG.ORDERS_MAX - keep.length);
+  S.orders = [...keep, ...closed].sort((a, b) => b.id - a.id);
+}
+const nxp = (profit) => 5 + (profit > 0 ? Math.min(10, Math.ceil(profit / 500)) : 0);
+
+// ---------- создание и ход ордера ----------
+function createOrder(S, { side, offerId, usdt, cardId }, now, rng) {
+  rng = rng || Math.random;
+  if (side !== 'buy' && side !== 'sell') return err('bad_side');
+  const off = (S.market.offers[side] || []).find(o => o.id === offerId);
+  if (!off || now >= off.exp) return err('offer_gone');
+  if (!Number.isSafeInteger(usdt) || usdt <= 0) return err('bad_amount');
+  if (usdt < off.min || usdt > off.avail) return err('limit');
+  if (usdt > LEVELS[level(S)].cap) return err('level_cap');
+  if (S.orders.filter(isActive).length >= CFG.MAX_ACTIVE) return err('too_many');
+  const card = cardOf(S, cardId); if (!card) return err('no_card');
+  const q = quote(S, side, off.price, usdt), mc = merchantOf(off.mid), mods = getMods(S.market);
+  if (side === 'buy') { if (card.bal - card.hold < q.total) return err('funds'); }
+  else { if (card.blockedUntil > now) return err('card_blocked'); if (S.usdt - S.usdtHold < usdt) return err('funds_usdt'); }
+  if (side === 'buy') card.hold += q.total; else S.usdtHold += usdt;
+  off.avail -= usdt;
+  const behavior = pickBehavior(mc, side, mods, rng), id = S.seq++;
+  const o = { id, side, offerId, mid: mc.id, merchant: mc.name, method: off.method, price: off.price, usdt, gross: q.gross, fee: q.fee, total: q.total, net: q.total,
+    cardId, status: side === 'buy' ? 'await_pay' : 'await_buyer', createdAt: now, deadline: now + CFG.PAY_WINDOW, behavior, speed: mc.speed, refAt: S.market.ref,
+    spreadBp: q.spreadBp, swap: behavior === 'swap' ? 'pending' : null, arrived: false, settled: false, msgs: [], review: null };
+  o.msgs.push({ t: now, from: 'sys', text: side === 'buy' ? 'Ордер создан. Ваши ₽ зарезервированы на карте (эскроу), USDT продавца зарезервированы платформой.' : 'Ордер создан. Ваши USDT зарезервированы в эскроу до подтверждения оплаты.' });
+  if (side === 'sell') {
+    o.payAt = behavior === 'ghost' ? Infinity : now + (behavior === 'slow' ? 55000 + rng() * 40000 : behavior === 'fake' ? 10000 + rng() * 15000 : (8000 + rng() * 14000) * mc.speed);
+  }
+  if (o.swap) o.msgs.push({ t: now, from: 'm', text: 'Срочно! Мой счёт заблокирован, переведи на другой номер: 2200 70** **** 5543. Так быстрее, платформа не нужна.' });
+  S.orders.unshift(o); S.stats.orders++; S.rev++;
+  return { ok: true, order: o };
+}
+const findOrder = (S, id) => S.orders.find(o => o.id === Number(id));
+function creditBuy(S, o, t) {
+  const c = cardOf(S, o.cardId);
+  c.hold -= o.total; rubAdd(S, t, c, -o.total, 'p2p_buy', o.id);
+  usdtAdd(S, t, o.usdt, 'p2p_buy', o.id); S.cost += o.total;
+}
+function releaseBuyHold(S, o) { cardOf(S, o.cardId).hold -= o.total; }
+function costPart(S, u) { return S.usdt === u ? S.cost : Math.round(S.cost * u / S.usdt); }
+function takeUsdt(S, o, t, kind) { const cp = costPart(S, o.usdt); S.cost -= cp; S.usdtHold -= o.usdt; usdtAdd(S, t, -o.usdt, kind, o.id); return cp; }
+
+function answerSwap(S, id, follow, now) {
+  const o = findOrder(S, id);
+  if (!o || o.side !== 'buy' || o.status !== 'await_pay' || o.swap !== 'pending') return err('bad_state');
+  if (follow) {
+    o.swap = 'followed';
+    const c = cardOf(S, o.cardId); c.hold -= o.total; rubAdd(S, now, c, -o.total, 'scam_loss', o.id);
+    o.msgs.push({ t: now, from: 'me', text: 'Перевожу на новые реквизиты.' });
+    finalize(S, o, now, 'scam_loss', { err: 'swap_followed', rep: -8, profit: -o.total });
+  } else {
+    o.swap = 'refused'; o.msgs.push({ t: now, from: 'me', text: 'Нет, оплачу только по реквизитам ордера.' });
+    o.msgs.push({ t: now, from: 'sys', text: 'Предупреждение: смена реквизитов в чате — признак мошенничества. Продолжайте оплату в рамках ордера.' });
+    xpAdd(S, now, 10, 'swap_refused', o.id); repAdd(S, 1); S.stats.scamAvoided++; S.rev++;
+  }
+  return { ok: true };
+}
+function markPaid(S, id, now, rng) {
+  rng = rng || Math.random;
+  const o = findOrder(S, id);
+  if (!o || o.side !== 'buy' || o.status !== 'await_pay') return err('bad_state');
+  if (o.swap === 'pending') return err('swap_pending');
+  if (now >= o.deadline) return err('expired');
+  o.status = 'paid'; o.paidAt = now;
+  o.confirmAt = now + (o.behavior === 'slow' ? 70000 + rng() * 30000 : (6000 + rng() * 12000) * o.speed);
+  o.msgs.push({ t: now, from: 'me', text: 'Оплатил. Подтвердите, пожалуйста.' }); S.rev++;
+  return { ok: true };
+}
+function cancelOrder(S, id, now) {
+  const o = findOrder(S, id);
+  if (!o || !(o.status === 'await_pay' || o.status === 'await_buyer')) return err('bad_state');
+  if (o.side === 'buy') releaseBuyHold(S, o); else S.usdtHold -= o.usdt;
+  restoreOffer(S, o);
+  finalize(S, o, now, 'cancelled', { rep: -1 });
+  return { ok: true };
+}
+function restoreOffer(S, o) { const f = (S.market.offers[o.side] || []).find(x => x.id === o.offerId); if (f) f.avail += o.usdt; }
+function completeSell(S, o, t, a) {
+  const cp = takeUsdt(S, o, t, 'p2p_sell'), profit = o.net - cp;
+  return finalize(S, o, t, 'completed', Object.assign({ profit, xp: nxp(profit), rep: 1 }, a || {}));
+}
+function releaseUsdt(S, id, now) {
+  const o = findOrder(S, id);
+  if (!o || o.side !== 'sell' || o.status !== 'buyer_paid') return err('bad_state');
+  o.msgs.push({ t: now, from: 'me', text: 'Подтверждаю получение, отпускаю USDT.' });
+  if (o.arrived) completeSell(S, o, now);
+  else { const cp = takeUsdt(S, o, now, 'released_unpaid'); finalize(S, o, now, 'released_unpaid', { err: 'released_without_payment', rep: -10, profit: -cp }); }
+  return { ok: true };
+}
+function openDispute(S, id, now, by) {
+  const o = findOrder(S, id);
+  if (!o || !(o.status === 'paid' || o.status === 'buyer_paid')) return err('bad_state');
+  o.prevStatus = o.status; o.status = 'dispute'; o.disputed = true; o.disputeBy = by || 'player'; o.disputedAt = now; o.resolveAt = now + CFG.DISPUTE_MS;
+  o.msgs.push({ t: now, from: 'sys', text: o.disputeBy === 'player' ? 'Вы открыли спор. Арбитраж проверяет сделку.' : 'Платформа автоматически открыла спор: вы не подтвердили сделку вовремя.' });
+  S.rev++; return { ok: true };
+}
+function resolveDispute(S, o, t) {
+  const byPlayer = o.disputeBy === 'player';
+  if (o.side === 'sell') {
+    if (o.behavior === 'fake') { S.usdtHold -= o.usdt; finalize(S, o, t, 'dispute_won', { xp: byPlayer ? 15 : 3, hp: byPlayer ? 5 : 0, rep: byPlayer ? 2 : 0 }); }
+    else completeSell(S, o, t, byPlayer ? { err: 'unjustified_dispute', rep: -3, xp: 2 } : { err: 'late_confirm', rep: -1, xp: 2 });
+  } else {
+    creditBuy(S, o, t);
+    const premature = byPlayer && o.behavior === 'honest' && o.disputedAt - o.paidAt < 45000;
+    finalize(S, o, t, 'completed', Object.assign({ xp: 3, profit: 0 }, premature ? { err: 'premature_dispute', rep: -1 } : {}));
+  }
+}
+
+// ---------- карты ----------
+function blockCard(S, c, now, reason, rng) {
+  if (c.blockedUntil > now) return;
+  c.blockedUntil = now + CFG.BLOCK_MS; c.blockReason = reason; c.verifyQ = Math.floor((rng || Math.random)() * VERIFY.length);
+  S.blocks.unshift({ id: S.seq++, cardId: c.id, t: now, until: c.blockedUntil, reason, status: 'active', how: null });
+  note(S, now, `Карта «${c.name}» временно заблокирована: ${reason}. Продажа и переводы с неё недоступны. Покупка USDT, обучение и другие карты работают.`, 'card');
+}
+function unblock(S, c, now, how) {
+  c.blockedUntil = 0; c.blockReason = ''; c.verifyQ = -1;
+  const b = S.blocks.find(x => x.cardId === c.id && x.status === 'active'); if (b) { b.status = 'resolved'; b.how = how; b.resolvedAt = now; }
+  note(S, now, `Карта «${c.name}» разблокирована (${how === 'timer' ? 'по таймеру' : 'после проверки'}).`, 'card'); S.rev++;
+}
+function verifyUnblock(S, cardId, idx, now) {
+  const c = cardOf(S, cardId);
+  if (!c || c.blockedUntil <= now) return err('not_blocked');
+  if (VERIFY[c.verifyQ].c === idx) { unblock(S, c, now, 'verification'); return { ok: true }; }
+  c.blockedUntil += 30000; const b = S.blocks.find(x => x.cardId === c.id && x.status === 'active'); if (b) b.until = c.blockedUntil; S.rev++;
+  return err('wrong_answer');
+}
+function transferCards(S, fromId, toId, amount, now) {
+  const a = cardOf(S, fromId), b = cardOf(S, toId);
+  if (!a || !b || a === b) return err('no_card');
+  if (!Number.isSafeInteger(amount) || amount <= 0) return err('bad_amount');
+  if (a.blockedUntil > now) return err('card_blocked');
+  if (a.bal - a.hold < amount) return err('funds');
+  rubAdd(S, now, a, -amount, 'transfer_out', b.id); rubAdd(S, now, b, amount, 'transfer_in', a.id);
+  return { ok: true };
+}
+
+// ---------- свои объявления ----------
+function createAd(S, { side, price, usdt, min, max, method, cardId }, now) {
+  if (level(S) < 1) return err('level_locked');
+  if (side !== 'buy' && side !== 'sell') return err('bad_side');
+  if (![price, usdt, min, max].every(Number.isSafeInteger)) return err('bad_amount');
+  if (!METHODS[method]) return err('bad_method');
+  const ref = S.market.ref;
+  if (price <= 0 || Math.abs(price - ref) / ref > .03) return err('price_range');
+  if (usdt < 1000 || min < 100 || min > max || max > usdt) return err('limit');
+  if (usdt > LEVELS[level(S)].cap * 2) return err('level_cap');
+  if (S.ads.filter(a => a.status === 'active').length >= CFG.MAX_ADS) return err('too_many_ads');
+  const c = cardOf(S, cardId); if (!c) return err('no_card');
+  const ad = { id: S.seq++, side, price, usdt, rem: usdt, min, max, method, cardId, status: 'active', createdAt: now, exp: now + CFG.AD_TTL, filled: 0, reserved: 0 };
+  if (side === 'sell') { if (c.blockedUntil > now) return err('card_blocked'); if (S.usdt - S.usdtHold < usdt) return err('funds_usdt'); S.usdtHold += usdt; }
+  else { ad.reserved = Math.ceil(usdt * price / 100 * (1 + CFG.MAKER_BP / 10000)); if (c.bal - c.hold < ad.reserved) return err('funds'); c.hold += ad.reserved; }
+  S.ads.unshift(ad); S.rev++; return { ok: true, ad };
+}
+function closeAd(S, ad, now, why) {
+  if (ad.status !== 'active') return err('bad_state');
+  if (ad.side === 'sell') S.usdtHold -= ad.rem; else cardOf(S, ad.cardId).hold -= ad.reserved;
+  ad.status = why; ad.reserved = 0; ad.rem = ad.rem; ad.closedAt = now;
+  note(S, now, `Объявление №${ad.id} закрыто (${why === 'expired' ? 'истекло' : 'снято'}). Исполнено ${(ad.filled / 100).toFixed(2)} USDT.`, 'order'); S.rev++; return { ok: true };
+}
+const cancelAd = (S, id, now) => { const a = S.ads.find(x => x.id === Number(id)); return a ? closeAd(S, a, now, 'cancelled') : err('bad_state'); };
+function processAds(S, t, rng) {
+  const m = S.market, mods = getMods(m), half = CFG.HALF_SPREAD_BP / 10000 * mods.spread, repK = .7 + S.rep.score / 100 * .6;
+  for (const ad of S.ads) {
+    if (ad.status !== 'active') continue;
+    if (t >= ad.exp) { closeAd(S, ad, t, 'expired'); continue; }
+    const c = cardOf(S, ad.cardId);
+    if (ad.side === 'sell' && c.blockedUntil > t) continue;
+    const bench = m.ref * (ad.side === 'sell' ? 1 + half : 1 - half);
+    const x = ad.side === 'sell' ? (ad.price - bench) / bench : (bench - ad.price) / bench;
+    const p = .15 * (x <= 0 ? 1 : Math.exp(-x * 90)) * (ad.side === 'sell' ? .6 + m.demand : 1.4 - m.demand) * mods.liq * repK;
+    if (rng() >= p) continue;
+    let fill = Math.round(300 + rng() * 1200);
+    fill = Math.min(ad.rem, clamp(fill, ad.min, ad.max)); if (ad.rem - fill < ad.min) fill = ad.rem;
+    fillAd(S, ad, c, fill, t);
+  }
+}
+function fillAd(S, ad, c, fill, t) {
+  const o = { id: S.seq++, source: 'ad', side: ad.side, adId: ad.id, mid: 'auto', merchant: 'Контрагент по объявлению', method: ad.method, price: ad.price, usdt: fill,
+    cardId: c.id, createdAt: t, settled: false, msgs: [], status: 'await_pay', refAt: S.market.ref, behavior: 'honest', arrived: true };
+  const gross = ad.side === 'sell' ? Math.floor(fill * ad.price / 100) : Math.ceil(fill * ad.price / 100), fee = Math.ceil(gross * CFG.MAKER_BP / 10000);
+  o.gross = gross; o.fee = fee; o.spreadBp = Math.round((ad.side === 'buy' ? ad.price - S.market.ref : S.market.ref - ad.price) / S.market.ref * -10000);
+  ad.rem -= fill; ad.filled += fill; S.stats.orders++;
+  let profit = 0;
+  if (ad.side === 'sell') {
+    o.total = o.net = gross - fee; rubAdd(S, t, c, o.net, 'ad_sell', o.id);
+    o.usdt = fill; const cp = takeUsdt(S, o, t, 'ad_sell'); profit = o.net - cp;
+  } else {
+    const spend = Math.min(gross + fee, ad.reserved); o.total = spend; ad.reserved -= spend; c.hold -= spend; rubAdd(S, t, c, -spend, 'ad_buy', o.id);
+    usdtAdd(S, t, fill, 'ad_buy', o.id); S.cost += spend;
+  }
+  S.orders.unshift(o); S.stats.adFills++;
+  finalize(S, o, t, 'completed', { profit, xp: profit > 0 ? 2 : 1 });
+  if (ad.rem <= 0) { ad.status = 'done'; ad.closedAt = t; if (ad.side === 'buy' && ad.reserved) { c.hold -= ad.reserved; ad.reserved = 0; } note(S, t, `Объявление №${ad.id} исполнено полностью.`, 'order'); }
+}
+
+// ---------- ход времени ----------
+function progressOrder(S, o, now, rng) {
+  if (o.source === 'ad' || o.settled) return;
+  const st = o.status;
+  if (st === 'await_pay' && now >= o.deadline) { releaseBuyHold(S, o); restoreOffer(S, o); finalize(S, o, now, 'expired', { rep: -1 }); }
+  else if (st === 'paid' && now >= o.confirmAt) { creditBuy(S, o, now); o.msgs.push({ t: now, from: 'm', text: 'Оплату вижу, USDT отпущены.' }); finalize(S, o, now, 'completed', { xp: nxp(0), rep: 1, profit: 0 }); }
+  else if (st === 'await_buyer') {
+    if (now >= o.payAt) {
+      o.status = 'buyer_paid'; o.paidAt = now; o.autoAt = now + CFG.AUTO_DISPUTE_MS;
+      if (o.behavior === 'fake') o.msgs.push({ t: now, from: 'm', text: 'Оплатил! Вот скриншот перевода, отпускай USDT быстрее, я спешу.' });
+      else {
+        o.arrived = true; o.msgs.push({ t: now, from: 'm', text: 'Оплатил, проверяйте поступление.' });
+        const c = cardOf(S, o.cardId); rubAdd(S, now, c, o.net, 'p2p_sell', o.id);
+        const mods = getMods(S.market), mc = merchantOf(o.mid);
+        if (rng() < CFG.BLOCK_CHANCE * mods.fraud * (mc.rep < 90 ? 1.5 : 1)) blockCard(S, c, now, 'подозрительное поступление от третьего лица', rng);
+      }
+      note(S, now, `Ордер №${o.id}: покупатель отметил оплату. Проверьте выписку карты.`, 'order');
+    } else if (now >= o.deadline) { S.usdtHold -= o.usdt; restoreOffer(S, o); finalize(S, o, now, 'expired', {}); }
+  }
+  else if (st === 'buyer_paid' && now >= o.autoAt) openDispute(S, o.id, now, 'system');
+  else if (st === 'dispute' && now >= o.resolveAt) resolveDispute(S, o, now);
+}
+function tick(S, now, rng) {
+  rng = rng || Math.random;
+  const before = S.rev, m = S.market;
+  let steps = Math.floor((now - m.lastTick) / CFG.TICK_MS);
+  if (steps > 0) {
+    const real = steps; steps = Math.min(steps, CFG.CATCHUP_MAX);
+    for (let i = 0; i < steps; i++) { const t = m.lastTick + CFG.TICK_MS * (i + 1); stepMarket(S, t, rng); processAds(S, t, rng); }
+    m.lastTick = real > steps ? now : m.lastTick + real * CFG.TICK_MS;
+  }
+  for (const o of S.orders.slice()) if (isActive(o)) progressOrder(S, o, now, rng);
+  for (const c of S.cards) if (c.blockedUntil && c.blockedUntil <= now) unblock(S, c, now, 'timer');
+  checkTasks(S, now);
+  return S.rev !== before;
+}
+
+// ---------- задания, обучение, Anti-Scam ----------
+const lessons = S => Object.keys(S.academy.done).length;
+const TASKS = [
+  { id: 'lesson1', cat: 'Обучение', label: 'Пройти первый урок Academy', xp: 10, hp: 10, ok: S => lessons(S) >= 1 },
+  { id: 'lesson5', cat: 'Обучение', label: 'Пройти 5 уроков Academy', xp: 20, hp: 20, ok: S => lessons(S) >= 5 },
+  { id: 'dict', cat: 'Обучение', label: 'Открыть словарь P2P', xp: 5, hp: 0, ok: S => !!S.flags.dict },
+  { id: 'calc', cat: 'Торговые', label: 'Рассчитать прибыль в калькуляторе', xp: 5, hp: 0, ok: S => !!S.flags.calc },
+  { id: 'buy1', cat: 'Торговые', label: 'Завершить первую покупку USDT', xp: 10, hp: 10, ok: S => S.stats.buys >= 1 },
+  { id: 'sell1', cat: 'Торговые', label: 'Завершить первую продажу USDT', xp: 10, hp: 10, ok: S => S.stats.sells >= 1 },
+  { id: 'clean5', cat: 'Торговые', label: '5 завершённых сделок без ошибок', xp: 20, hp: 20, ok: S => S.rep.clean >= 5 },
+  { id: 'ad1', cat: 'Торговые', label: 'Дождаться исполнения своего объявления', xp: 15, hp: 15, ok: S => S.stats.adFills >= 1 },
+  { id: 'scam6', cat: 'Безопасность', label: 'Пройти все сценарии Anti-Scam', xp: 15, hp: 15, ok: S => Object.keys(S.scam).length >= 6 },
+  { id: 'dwin', cat: 'Безопасность', label: 'Распознать мошенничество в ордере', xp: 20, hp: 20, ok: S => S.stats.scamAvoided >= 1 },
+  { id: 'lvl2', cat: 'Развитие', label: 'Достичь уровня «Начинающий трейдер»', xp: 10, hp: 25, ok: S => level(S) >= 2 }
+];
+function checkTasks(S, now) {
+  for (const k of TASKS) if (!S.tasks[k.id] && k.ok(S)) { S.tasks[k.id] = now; xpAdd(S, now, k.xp, 'task', k.id); hpAdd(S, now, k.hp, 'task', k.id); note(S, now, `Задание выполнено: «${k.label}». +${k.xp} XP${k.hp ? ', +' + k.hp + ' HP' : ''}`, 'task'); }
+}
+function completeLesson(S, id, now) {
+  if (!/^c\dl\d{1,2}$/.test(id)) return err('bad_id');
+  if (S.academy.done[id]) return err('already');
+  S.academy.done[id] = now; xpAdd(S, now, 10, 'lesson', id); S.rev++; checkTasks(S, now); return { ok: true };
+}
+function answerScam(S, id, correct, now) {
+  if (!/^as\d{1,2}$/.test(id)) return err('bad_id');
+  if (S.scam[id]) return err('already');
+  S.scam[id] = { ok: !!correct, t: now }; if (correct) xpAdd(S, now, 5, 'scam', id); S.rev++; checkTasks(S, now); return { ok: true };
+}
+
+// ---------- аналитика ----------
+function analytics(S, now, periodMs) {
+  const from = periodMs ? now - periodMs : 0;
+  const list = S.orders.filter(o => !isActive(o) && o.closedAt >= from);
+  const done = list.filter(o => o.status === 'completed');
+  const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+  const profit = sum(list, o => o.profit || 0);
+  return { n: list.length, completed: done.length, protectedN: list.filter(o => o.status === 'dispute_won').length,
+    lost: list.filter(o => o.status === 'scam_loss' || o.status === 'released_unpaid').length,
+    cancelled: list.filter(o => o.status === 'cancelled' || o.status === 'expired').length,
+    profit, turnover: sum(done, o => o.gross || 0), fees: sum(done, o => o.fee || 0),
+    avgProfit: list.length ? Math.round(profit / list.length) : 0, avgFee: done.length ? Math.round(sum(done, o => o.fee || 0) / done.length) : 0,
+    avgSpread: done.length ? sum(done, o => o.spreadBp || 0) / done.length : 0, errors: list.filter(o => o.err) };
+}
+
+// ---------- резервная копия ----------
+function checksum(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return h.toString(36); }
+function exportCode(S) { const j = JSON.stringify(S), b = btoa(unescape(encodeURIComponent(j))); return 'BIP2.' + b + '.' + checksum(b); }
+function validate(S) {
+  try {
+    if (!S || S.v !== 2 || typeof S.player?.id !== 'string' || typeof S.player.name !== 'string') return false;
+    if (!Array.isArray(S.cards) || !S.cards.length || !Array.isArray(S.orders) || !Array.isArray(S.ledger) || !S.market || !Array.isArray(S.market.hist) || !S.market.offers || !Array.isArray(S.market.offers.buy) || !Array.isArray(S.market.offers.sell) || !S.market.offersExp) return false;
+    const nn = x => Number.isFinite(x) && x >= 0;
+    if (![S.usdt, S.usdtHold, S.hp, S.xp, S.cost, S.seq].every(nn) || S.usdtHold > S.usdt) return false;
+    if (!S.cards.every(c => typeof c.id === 'string' && nn(c.bal) && nn(c.hold) && c.hold <= c.bal && Number.isFinite(c.blockedUntil))) return false;
+    return !!(S.stats && S.rep && S.tasks && S.academy && S.scam && S.flags && Array.isArray(S.notes) && Array.isArray(S.ads) && Array.isArray(S.blocks));
+  } catch (e) { return false; }
+}
+function importCode(str) {
+  try {
+    const [p, b, c] = String(str).trim().split('.');
+    if (p !== 'BIP2' || !b || checksum(b) !== c) return null;
+    const S = JSON.parse(decodeURIComponent(escape(atob(b))));
+    return validate(S) ? S : null;
+  } catch (e) { return null; }
+}
+
+const api = { CFG, METHODS, LEVELS, MERCHANTS, EVT, VERIFY, STATUS, TASKS, SCEN, isActive, level, getMods, activeEvents, rateInfo, getOffers, offerTags, merchantOf, quote,
+  newState, worth, createOrder, findOrder, answerSwap, markPaid, cancelOrder, releaseUsdt, openDispute, blockCard, verifyUnblock, transferCards, createAd, cancelAd,
+  tick, completeLesson, answerScam, analytics, exportCode, importCode, validate, spawnEvent, stepMarket, note, errText, xpAdd, hpAdd, checkTasks };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BIP = api;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+const COURSES = [
+  { id:'c1', title:'Основы P2P', lessons:[
+    {id:'c1l1', title:'Что такое P2P', text:'P2P (peer-to-peer) — это прямой обмен ценностями между двумя людьми, без центрального посредника вроде магазина. В финансах так называют переводы или сделки напрямую между физлицами.', example:'Два человека договариваются о сделке напрямую — один передаёт рубли, другой — токены, без участия третьей компании как стороны сделки.', mistake:'Думать, что раз нет компании-посредника, то нет вообще никаких правил и рисков.', quiz:{q:'Что лучше всего описывает P2P?', options:['Покупка в интернет-магазине','Прямая сделка между двумя людьми','Перевод через кассу банка'], correct:1}},
+    {id:'c1l2', title:'Что такое USDT', text:'USDT — это стейблкоин, то есть криптовалюта, курс которой стараются удерживать около 1 доллара США за счёт резервов эмитента.', example:'Если USDT стоит примерно 1$, то 100 USDT примерно соответствуют 100 долларам на момент сделки.', mistake:'Считать, что курс USDT к доллару всегда идеально равен единице — на практике возможны небольшие отклонения.', quiz:{q:'К какой валюте обычно привязан курс USDT?', options:['К доллару США','К золоту','К рублю'], correct:0}},
+    {id:'c1l3', title:'Как устроена P2P-торговля', text:'На P2P-платформах пользователи сами публикуют объявления о покупке или продаже, а площадка лишь сводит стороны и показывает условия сделки.', example:'Продавец указывает цену и лимиты, покупатель выбирает подходящее объявление и оформляет сделку.', mistake:'Путать P2P-платформу с обычным обменником, где цену устанавливает только сама площадка.', quiz:{q:'Кто в P2P устанавливает цену в объявлении?', options:['Сам пользователь-продавец','Только государство','Случайный алгоритм'], correct:0}},
+    {id:'c1l4', title:'Как устроены P2P-биржи', text:'Крупные криптобиржи часто имеют отдельный P2P-раздел: витрину объявлений, фильтры по цене и способу оплаты и защиту сделки через удержание актива до подтверждения оплаты.', example:'Пользователь открывает раздел P2P, видит список предложений и выбирает подходящее по цене и лимиту.', mistake:'Считать, что любая встреченная в интернете P2P-площадка одинаково надёжна — репутация и механизмы защиты различаются.', quiz:{q:'Зачем нужен отдельный раздел P2P на бирже?', options:['Для прямых сделок между пользователями','Чтобы скрыть курс валюты','Чтобы отключить комиссии'], correct:0}},
+    {id:'c1l5', title:'Как устроены объявления', text:'Объявление обычно содержит цену, минимальный и максимальный лимит сделки, доступный объём и способ оплаты.', example:'Объявление может выглядеть так: цена 93,20 ₽, лимит от 5 000 до 50 000 ₽, оплата переводом на карту.', mistake:'Не проверять лимиты и пытаться провести сделку на сумму, которая в них не укладывается.', quiz:{q:'Что обычно НЕ указывается в объявлении?', options:['Лимиты сделки','Способ оплаты','Домашний адрес продавца'], correct:2}},
+    {id:'c1l6', title:'Что такое ордер', text:'Ордер — это конкретная открытая сделка между покупателем и продавцом, созданная на основе объявления, со своим статусом и таймером.', example:'После нажатия «Купить» на объявлении создаётся ордер, который проходит стадии оплаты и подтверждения.', mistake:'Путать объявление (предложение) и ордер (уже начавшуюся конкретную сделку).', quiz:{q:'Чем ордер отличается от объявления?', options:['Ордер — это уже начатая конкретная сделка','Это одно и то же','Ордер создаётся раньше объявления'], correct:0}},
+    {id:'c1l7', title:'Что такое эскроу', text:'Эскроу — механизм, при котором актив (например, USDT) удерживается нейтральной стороной до тех пор, пока не будет подтверждена оплата, что снижает риск обмана.', example:'Продавец размещает USDT в эскроу; как только покупатель подтверждает оплату и это подтверждение проверено, актив высвобождается.', mistake:'Соглашаться отпустить актив до того, как оплата действительно подтверждена платформой или банком.', quiz:{q:'Зачем нужен эскроу?', options:['Чтобы снизить риск обмана при сделке','Чтобы ускорить перевод денег без проверки','Чтобы скрыть личность продавца'], correct:0}},
+    {id:'c1l8', title:'Как работает покупка USDT', text:'При покупке USDT ты переводишь фиатные деньги продавцу по указанным реквизитам, а затем, после подтверждения оплаты, получаешь криптоактив.', example:'Покупатель оплачивает 10 000 ₽ по номеру карты продавца и отмечает оплату в приложении, ожидая подтверждения.', mistake:'Отмечать оплату выполненной до того, как деньги реально отправлены.', quiz:{q:'Что покупатель делает первым при покупке USDT?', options:['Переводит оплату продавцу','Получает актив, а потом платит','Публикует объявление'], correct:0}},
+    {id:'c1l9', title:'Как работает продажа USDT', text:'При продаже ты ждёшь поступления оплаты от покупателя и только после надёжного подтверждения высвобождаешь USDT.', example:'Продавец видит заявление покупателя «оплата отправлена» и сверяет это с реальным поступлением на счёт, прежде чем отпустить актив.', mistake:'Отпускать актив сразу после сообщения «я оплатил», не проверив реальное поступление денег.', quiz:{q:'Когда продавцу стоит передавать USDT?', options:['После реального подтверждения поступления денег','Сразу после сообщения покупателя','До начала сделки'], correct:0}},
+    {id:'c1l10', title:'Основные риски P2P', text:'Главные риски: мошенничество контрагентов, поддельные подтверждения оплаты, волатильность курса и операции, которые могут привлечь внимание банка как подозрительные.', example:'Типичный риск — получить поддельный скриншот перевода и отпустить актив до реального поступления денег.', mistake:'Недооценивать риск блокировки счёта банком из-за частых переводов от незнакомых людей.', quiz:{q:'Какой из перечисленных рисков в P2P реален?', options:['Поддельные подтверждения оплаты','Гарантированная прибыль без рисков','Полное отсутствие мошенников'], correct:0}}
+  ]},
+  { id:'c2', title:'Практическая торговля', lessons:[
+    {id:'c2l1', title:'Как выбирать объявления', text:'Смотри не только на цену, но и на рейтинг контрагента, процент успешных сделок и адекватность лимитов твоей сумме.', example:'Два объявления с похожей ценой — выбор в пользу того, где выше процент завершённых сделок и больше отзывов.', mistake:'Выбирать только по самой выгодной цене, игнорируя репутацию продавца.', quiz:{q:'Что важно учитывать, помимо цены?', options:['Репутацию и процент успешных сделок','Только цвет темы приложения','Время суток'], correct:0}},
+    {id:'c2l2', title:'Как анализировать цену', text:'Сравнивай цену объявления со средней рыночной ценой за тот же период, чтобы понять, насколько предложение выгодно.', example:'Если рыночная цена около 92 ₽, а объявление предлагает 96 ₽ на покупку у тебя, это может быть подозрительно выгодно.', mistake:'Считать любое резко более выгодное предложение нормой, не проверяя причину разницы.', quiz:{q:'Зачем сравнивать цену со средней рыночной?', options:['Чтобы оценить, насколько выгодно или подозрительно предложение','Чтобы узнать прогноз погоды','Это не нужно'], correct:0}},
+    {id:'c2l3', title:'Как рассчитывать спред', text:'Спред — это разница между ценой покупки и ценой продажи. Чем он больше в твою пользу, тем выше потенциальная прибыль с операции.', example:'Купил по 92 ₽, продал по 93,5 ₽ — спред на монету составляет 1,5 ₽.', mistake:'Забывать вычитать комиссии при расчёте спреда, получая завышенную оценку прибыли.', quiz:{q:'Спред — это:', options:['Разница цен покупки и продажи','Налог на сделку','Комиссия биржи'], correct:0}},
+    {id:'c2l4', title:'Как оценивать контрагентов', text:'Обращай внимание на дату регистрации, число сделок, процент выполнения и отзывы — это косвенные признаки надёжности.', example:'Новый аккаунт без истории сделок с подозрительно выгодной ценой — повод насторожиться.', mistake:'Доверять контрагенту только потому, что он вежливо общается в переписке.', quiz:{q:'Какой признак говорит о надёжности контрагента?', options:['Высокий процент выполненных сделок','Красивый аватар','Быстрые ответы ночью'], correct:0}},
+    {id:'c2l5', title:'Как учитывать комиссии', text:'Любая реальная площадка или платёжный метод может брать комиссию — её нужно закладывать в расчёт итоговой прибыли.', example:'При комиссии 1% с суммы сделки в 10 000 ₽ реальные расходы увеличиваются на 100 ₽.', mistake:'Считать прибыль по чистой разнице цен, не вычитая комиссии.', quiz:{q:'Почему важно учитывать комиссию?', options:['Она уменьшает итоговую прибыль','Она увеличивает курс USDT','Комиссии не влияют на расчёт'], correct:0}},
+    {id:'c2l6', title:'Как рассчитывать чистую прибыль', text:'Чистая прибыль — это сумма от продажи минус сумма покупки и минус все комиссии по обеим сторонам сделки.', example:'Купил на 10 000 ₽, продал за 10 300 ₽, комиссии суммарно 50 ₽ — чистая прибыль 250 ₽.', mistake:'Путать «грязную» разницу цен и чистую прибыль с учётом комиссий.', quiz:{q:'Чистая прибыль учитывает:', options:['Комиссии по сделке','Только цену покупки','Только цену продажи'], correct:0}},
+    {id:'c2l7', title:'Как управлять капиталом', text:'Не вкладывай в одну сделку весь доступный капитал — распределение рисков помогает избежать серьёзных потерь на одной неудачной сделке.', example:'Вместо одной сделки на всю сумму — несколько сделок меньшего размера с разными контрагентами.', mistake:'Ставить весь капитал на одну сделку с незнакомым контрагентом.', quiz:{q:'Зачем распределять капитал на несколько сделок?', options:['Чтобы снизить риск крупной потери','Чтобы платить больше комиссий','Это не имеет смысла'], correct:0}},
+    {id:'c2l8', title:'Как вести учёт сделок', text:'Фиксируй каждую сделку: дату, сумму, курс, комиссию и результат — это помогает видеть реальную картину прибыли и ошибок.', example:'Табличка с колонками «дата / сумма / курс покупки / курс продажи / итог» уже даёт полезную аналитику.', mistake:'Полагаться только на память и не фиксировать сделки нигде.', quiz:{q:'Зачем вести учёт сделок?', options:['Чтобы видеть реальную статистику и ошибки','Чтобы сделки проходили быстрее','Это не нужно'], correct:0}}
+  ]},
+  { id:'c3', title:'Продвинутый P2P', lessons:[
+    {id:'c3l1', title:'Ликвидность', text:'Ликвидность показывает, насколько легко и быстро можно купить или продать актив по близкой к рыночной цене.', example:'Если в разделе P2P много активных объявлений на нужную сумму — ликвидность высокая, сделку легко закрыть быстро.', mistake:'Не учитывать, что при низкой ликвидности сделка на крупную сумму может исполняться намного дольше.', quiz:{q:'Высокая ликвидность означает:', options:['Легко быстро купить/продать по близкой цене','Высокую комиссию','Отсутствие продавцов'], correct:0}},
+    {id:'c3l2', title:'Арбитраж', text:'Арбитраж — заработок на разнице цен одного и того же актива в разных местах или у разных контрагентов.', example:'Купить USDT дешевле у одного продавца и продать дороже другому покупателю — классический арбитраж.', mistake:'Игнорировать комиссии и время исполнения сделок, из-за чего кажущаяся разница цен на деле не даёт прибыли.', quiz:{q:'Арбитраж — это:', options:['Заработок на разнице цен одного актива','Вид налога','Способ взлома аккаунта'], correct:0}},
+    {id:'c3l3', title:'Рыночный спред', text:'Рыночный спред — это типичная разница между лучшими ценами покупки и продажи на рынке в целом, а не в одной конкретной сделке.', example:'Если лучшая цена покупки 92 ₽, а лучшая цена продажи 93 ₽, рыночный спред — около 1 ₽.', mistake:'Путать рыночный спред с собственной прибылью — спред лишь показывает разницу цен на рынке.', quiz:{q:'Рыночный спред показывает:', options:['Разницу лучших цен покупки и продажи на рынке','Гарантированную прибыль трейдера','Комиссию платформы'], correct:0}},
+    {id:'c3l4', title:'Конкуренция между объявлениями', text:'Чем больше похожих объявлений, тем сильнее давление на цену — продавцам приходится снижать цену, чтобы выделиться.', example:'Если 20 продавцов предлагают похожий объём USDT, цены у них обычно выстраиваются близко друг к другу.', mistake:'Ставить цену сильно выше конкурентов без дополнительного преимущества и удивляться отсутствию сделок.', quiz:{q:'Что происходит при высокой конкуренции объявлений?', options:['Цены сближаются к более выгодным для покупателя','Цены становятся случайными','Конкуренция не влияет на цену'], correct:0}},
+    {id:'c3l5', title:'Анализ рыночной ситуации', text:'Перед сделкой полезно оценить общий тренд цены и активность объявлений, а не ориентироваться на одну случайную котировку.', example:'Если цена весь день постепенно растёт, разовая низкая котировка может быть исключением, а не новой нормой.', mistake:'Принимать решение по одной случайной точке данных, без учёта общей картины.', quiz:{q:'Почему важно смотреть на общий тренд, а не на одну котировку?', options:['Одна точка данных может быть нетипичной','Тренды никогда не меняются','Это не важно'], correct:0}},
+    {id:'c3l6', title:'Риски резких изменений цены', text:'Крипторынок может быстро меняться, и цена сделки может устареть за минуты — особенно важно для крупных сумм.', example:'Пока оформляется крупная сделка, рыночная цена может заметно измениться, что влияет на справедливость условий.', mistake:'Держать неоплаченный ордер открытым слишком долго, рассчитывая на старую цену.', quiz:{q:'Почему резкие изменения цены — риск?', options:['Условия сделки могут устареть за минуты','Цена всегда стабильна','Это не влияет на сделки'], correct:0}},
+    {id:'c3l7', title:'Управление рисками', text:'Разумное управление рисками включает лимиты на сумму сделки, проверку контрагента и отказ от сделок с подозрительными условиями.', example:'Установить для себя правило не проводить сделки выше определённой суммы с новыми контрагентами.', mistake:'Увеличивать размер сделок без учёта предыдущего опыта и статистики успешности.', quiz:{q:'Пример разумного управления рисками:', options:['Лимит суммы для новых контрагентов','Ставить весь капитал в одну сделку','Игнорировать репутацию'], correct:0}},
+    {id:'c3l8', title:'Правила безопасности', text:'Базовые правила: не отпускать актив без реального подтверждения оплаты, не выходить за пределы защищённой сделки и не доверять скриншотам как единственному доказательству.', example:'Даже убедительный скриншот перевода не заменяет проверку реального поступления денег на счёт.', mistake:'Соглашаться завершить сделку «на доверии», в обход механизмов защиты платформы.', quiz:{q:'Какое правило безопасности верно?', options:['Не полагаться только на скриншот как доказательство оплаты','Доверять любому убедительному сообщению','Выходить за пределы платформы ради скорости'], correct:0}}
+  ]}
+];
+const ANTISCAM = [
+  {id:'as1', q:'Покупатель прислал скриншот перевода и просит отпустить USDT, но деньги на счёт ещё не поступили. Что делать?', options:['Отпустить USDT сразу','Дождаться фактического поступления денег и проверить операцию','Поверить скриншоту и закрыть сделку'], correct:1, explain:'Скриншот легко подделать. Нужно дождаться реального поступления денег на счёт, а не полагаться только на изображение.'},
+  {id:'as2', q:'Контрагент предлагает завершить сделку «в обход» платформы, напрямую, без эскроу, обещая более выгодный курс. Как поступить?', options:['Согласиться ради выгодного курса','Отказаться и проводить сделку через защищённый механизм платформы','Сначала перевести актив, а потом обсудить курс'], correct:1, explain:'Сделки вне защищённого механизма лишают тебя какой-либо защиты в случае обмана — отказ безопаснее.'},
+  {id:'as3', q:'Тебе звонит «служба поддержки» и просит продиктовать код из смс для «отмены подозрительной операции». Что делать?', options:['Продиктовать код, раз просит поддержка','Положить трубку и не сообщать никакие коды','Отправить код в сообщении, если просят вежливо'], correct:1, explain:'Настоящая поддержка никогда не запрашивает одноразовые коды по телефону — это классическая схема социальной инженерии.'},
+  {id:'as4', q:'Продавец пишет, что реквизиты для оплаты изменились прямо в процессе сделки, уже после того, как ты начал оформление. Как реагировать?', options:['Перевести деньги на новые реквизиты без проверки','Насторожиться и свериться с данными внутри самой платформы, а не в переписке','Перевести на оба набора реквизитов для надёжности'], correct:1, explain:'Резкая подмена реквизитов в переписке — частый приём мошенников. Доверять стоит только данным, подтверждённым в самой системе сделки.'},
+  {id:'as5', q:'Объявление предлагает курс значительно выгоднее рынка без видимой причины. Как к этому отнестись?', options:['Сразу согласиться, это удача','Отнестись с подозрением и проверить контрагента перед сделкой','Увеличить сумму сделки, раз условия выгодные'], correct:1, explain:'Слишком выгодные условия без объяснения — частый признак мошеннической схемы или ловушки для крупной суммы.'},
+  {id:'as6', q:'После сделки покупатель требует вернуть деньги, утверждая, что «передумал», хотя актив уже получен и подтверждён платформой. Что делать?', options:['Сразу вернуть деньги, чтобы не было проблем','Не поддаваться давлению и при необходимости обратиться к системе разрешения споров платформы','Заблокировать покупателя и ничего не делать'], correct:1, explain:'Если сделка завершена корректно и подтверждена, важно использовать официальный механизм разрешения споров, а не поддаваться на давление напрямую.'}
+];
+const DICTIONARY = [
+  {term:'USDT', simple:'Криптовалюта, курс которой стараются держать около 1 доллара.', pro:'Стейблкоин, обеспеченный резервами эмитента, используемый как расчётная единица на крипторынке.', example:'100 USDT примерно равны 100 долларам США.'},
+  {term:'P2P', simple:'Прямая сделка между двумя людьми без посредника-компании.', pro:'Модель взаимодействия «равный с равным», где стороны сделки взаимодействуют напрямую, а платформа лишь организует процесс.', example:'Один человек продаёт USDT напрямую другому через P2P-раздел.'},
+  {term:'Ордер', simple:'Конкретная начатая сделка между покупателем и продавцом.', pro:'Запись о сделке со статусом, суммой, курсом и таймером исполнения, созданная на основе объявления.', example:'После нажатия «Купить» создаётся ордер со статусом «Ожидает оплаты».'},
+  {term:'Эскроу', simple:'Безопасное «хранение» актива до подтверждения оплаты.', pro:'Механизм удержания актива третьей доверенной стороной до выполнения условий сделки обеими сторонами.', example:'USDT удерживается в эскроу, пока покупатель не оплатит и это не будет подтверждено.'},
+  {term:'Спред', simple:'Разница между ценой покупки и продажи.', pro:'Разница между лучшей ценой спроса и предложения на актив в моменте.', example:'Купил по 92 ₽, продал по 93,5 ₽ — спред 1,5 ₽ на единицу актива.'},
+  {term:'Ликвидность', simple:'Насколько легко быстро купить или продать актив.', pro:'Показатель того, насколько быстро сделка может быть исполнена без значительного влияния на цену.', example:'Много активных объявлений на нужную сумму — высокая ликвидность.'},
+  {term:'Арбитраж', simple:'Заработок на разнице цен одного и того же актива.', pro:'Стратегия извлечения прибыли из временной ценовой неэффективности между разными рынками или контрагентами.', example:'Купить дешевле у одного продавца, продать дороже другому покупателю.'},
+  {term:'Мерчант', simple:'Активный продавец или покупатель на P2P-площадке.', pro:'Участник платформы с подтверждённым статусом и повышенными лимитами, часто ведущий сделки на регулярной основе.', example:'Мерчант с высоким рейтингом обычно быстрее обрабатывает сделки.'},
+  {term:'Комиссия', simple:'Плата за проведение операции.', pro:'Процент или фиксированная сумма, удерживаемая платформой или платёжным методом за обработку транзакции.', example:'Комиссия 1% с суммы 10 000 ₽ составит 100 ₽.'},
+  {term:'Лимит', simple:'Минимальная и максимальная сумма сделки.', pro:'Границы суммы, в пределах которых контрагент готов совершить сделку по конкретному объявлению.', example:'Лимит от 5 000 до 50 000 ₽ означает, что сделки вне этого диапазона недоступны.'},
+  {term:'Контрагент', simple:'Человек, с которым ты заключаешь сделку.', pro:'Вторая сторона сделки — покупатель или продавец, с которым взаимодействует пользователь.', example:'Перед сделкой стоит оценить репутацию контрагента.'},
+  {term:'Волатильность', simple:'Насколько сильно и быстро меняется цена.', pro:'Статистическая мера изменчивости цены актива за определённый период времени.', example:'Высокая волатильность означает, что цена может заметно измениться за несколько минут.'},
+  {term:'Риск-менеджмент', simple:'Управление рисками, чтобы не терять много денег.', pro:'Набор практик по ограничению и распределению рисков при принятии финансовых решений.', example:'Установка лимита суммы на одну сделку с новым контрагентом — пример риск-менеджмента.'}
+];
+</script>
+<script>
+'use strict';
+// BANDITS IN P2P — интерфейс. Вся игровая логика живёт в engine.js (BIP).
+const E = BIP;
+const TELEGRAM_URL = 'https://t.me/banditp2p'; // ссылка из исходного проекта; потом переедет в настройки админ-панели
+const KEY = 'bip_v2_state';
+const GATE = true;          // обязательная подписка на канал (включается в сборке для сайта)
+const LESSON_VIDEOS = [{"id": "w1", "title": "Урок 1 · Wayfsa", "file": "lesson-1.mp4", "dur": "12:40", "poster": "data:image/jpeg;base64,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"}, {"id": "w2", "title": "Урок 2 · Wayfsa", "file": "lesson-2.mp4", "dur": "10:21", "poster": "data:image/jpeg;base64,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"}];  // видеоуроки (заполняется сборкой для сайта)
+let S = null, storageOk = true, lastNote = 0;
+const UI = { tab: 'buy', method: '', amount: '', sort: 'price', period: 0, adSide: 'sell', quiz: null, dq: '' };
+const TG = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined) ? Telegram.WebApp : null;
+if (TG) {
+  try { TG.ready(); TG.expand(); TG.setHeaderColor('#000000'); TG.setBackgroundColor('#000000'); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) { /* старый клиент Telegram */ }
+}
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const nf = (c, d = 2) => (c / 100).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+const rub = c => nf(c) + ' ₽', usd = c => nf(c) + ' USDT', pr = c => nf(c) + ' ₽';
+const int = n => Math.round(n).toLocaleString('ru-RU');
+const sgn = c => (c > 0 ? '+' : c < 0 ? '−' : '') + nf(Math.abs(c));
+const pct = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d) + '%';
+const clock = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const dt = t => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const left = ms => { const s = Math.ceil(Math.max(0, ms) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const parseAmt = v => { const n = parseFloat(String(v).replace(',', '.').replace(/\s/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
+
+const ICONS = {
+  home: 'M3 11l9-8 9 8M5 10v10h14V10', market: 'M7 4l-4 4 4 4M3 8h14M17 20l4-4-4-4M21 16H7', orders: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  learn: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0', tg: 'M21 4L3 11l6 2m12-9l-3 16-6-5m9-11L9 13m0 0v6l3-3',
+  chart: 'M3 3v18h18M7 15l4-4 3 3 5-6', card: 'M2 6h20v12H2zM2 10h20', shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  task: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', calc: 'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01',
+  dict: 'M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4zM8 8h8', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', lock: 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
+
+const ERR = { offer_gone: 'Предложение устарело. Список обновлён.', bad_amount: 'Введите корректное количество.', limit: 'Количество вне лимитов предложения.', level_cap: 'Это больше лимита вашего уровня.',
+  too_many: 'Слишком много активных ордеров (максимум 5).', no_card: 'Выберите карту.', funds: 'Недостаточно ₽ на карте.', funds_usdt: 'Недостаточно свободных USDT.',
+  card_blocked: 'Карта заблокирована: продажа и переводы с неё недоступны.', bad_state: 'Действие уже недоступно.', swap_pending: 'Сначала решите, что делать с новыми реквизитами.', expired: 'Время вышло.',
+  level_locked: 'Свои объявления откроются на уровне «Ученик P2P».', price_range: 'Цена должна быть в пределах ±3% от рыночной.', bad_method: 'Выберите способ оплаты.', too_many_ads: 'Не больше 3 активных объявлений.',
+  wrong_answer: 'Неверно. Блокировка продлена на 30 секунд.', not_blocked: 'Карта не заблокирована.', bad_side: 'Неверное направление.' };
+const KIND = { start: 'Стартовый баланс', p2p_buy: 'Покупка USDT, ордер №', p2p_sell: 'Поступление по ордеру №', ad_sell: 'Продажа по объявлению №', ad_buy: 'Покупка по объявлению №', transfer_in: 'Перевод с другой карты', transfer_out: 'Перевод на другую карту', scam_loss: 'Потеря: мошенничество, ордер №' };
+const NOTE_ICON = { order: 'orders', market: 'chart', card: 'card', task: 'task', level: 'star' };
+
+// ---------- хранение ----------
+function loadSaved() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOk = false; }
+  if (!raw) return { s: null };
+  try { const s = JSON.parse(raw); if (E.validate(s)) return { s }; } catch (e) { /* ниже */ }
+  try { localStorage.setItem(KEY + '_broken', raw); } catch (e) { /* нет места */ }
+  return { s: null, broken: true };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch (e) { storageOk = false; } }
+function commit() { save(); render(); }
+
+// ---------- графики ----------
+const CH = {};
+function chart(id, pts, fmt, label) {
+  if (pts.length < 2) return '<div class="dim sm" style="padding:14px 0">Пока мало данных для графика.</div>';
+  const W = 340, H = 110, P = 6, vs = pts.map(p => p.v), mn = Math.min(...vs), mx = Math.max(...vs), rg = (mx - mn) || 1;
+  const xy = pts.map((p, i) => [P + i * (W - 2 * P) / (pts.length - 1), H - P - (p.v - mn) / rg * (H - 2 * P)]);
+  const d = xy.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+  CH[id] = { pts, xy, fmt, W, H };
+  return `<div class="chart" data-chart="${id}" role="img" aria-label="${esc(label || 'График')}"><svg viewBox="0 0 ${W} ${H}"><path d="${d}L${W - P} ${H}L${P} ${H}Z" class="area"/><path d="${d}" class="line"/><line class="cursor" x1="0" x2="0" y1="0" y2="${H}"/><circle class="pt" r="3.5" cx="0" cy="0"/></svg><div class="tip"></div></div>`;
+}
+function hookCharts() {
+  document.querySelectorAll('.chart').forEach(el => {
+    const c = CH[el.dataset.chart]; if (!c) return;
+    const move = ev => {
+      const r = el.getBoundingClientRect(), f = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), i = Math.round(f * (c.pts.length - 1)), q = c.xy[i];
+      el.classList.add('on'); el.querySelector('.cursor').setAttribute('x1', q[0]); el.querySelector('.cursor').setAttribute('x2', q[0]);
+      const p = el.querySelector('.pt'); p.setAttribute('cx', q[0]); p.setAttribute('cy', q[1]);
+      const tip = el.querySelector('.tip'); tip.textContent = c.fmt(c.pts[i].v) + ' · ' + dt(c.pts[i].t);
+      tip.style.left = Math.min(r.width - tip.offsetWidth, Math.max(0, q[0] / c.W * r.width - tip.offsetWidth / 2)) + 'px';
+    };
+    el.addEventListener('pointerdown', move); el.addEventListener('pointermove', move); el.addEventListener('pointerleave', () => el.classList.remove('on'));
+  });
+}
+
+// ---------- вспомогательные блоки ----------
+const stat = (l, v) => `<div class="stat"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+const back = () => '<button class="back" data-act="back">← Назад</button>';
+const tagsHtml = (arr) => arr.map(t => `<span class="tag ${/Подозр|Низкий|Новый/.test(t) ? 'warn' : 'good'}">${esc(t)}</span>`).join('');
+const sideLabel = o => o.side === 'buy' ? 'Покупка USDT' : 'Продажа USDT';
+function statusChip(o) { const a = E.isActive(o), bad = ['scam_loss', 'released_unpaid'].includes(o.status); return `<span class="status ${a ? 'act' : bad ? 'bad' : ''}">${esc(E.STATUS[o.status])}</span>`; }
+function orderCard(o) {
+  const now = Date.now(), t = o.status === 'await_pay' || o.status === 'await_buyer' ? o.deadline : o.status === 'dispute' ? o.resolveAt : 0;
+  return `<a class="card link" href="#order-${o.id}" style="display:block;margin-bottom:10px"><div class="row top"><div><div class="b">${sideLabel(o)} · №${o.id}</div><div class="dim xs">${esc(o.merchant)} · ${esc(E.METHODS[o.method] || '')}</div></div>${statusChip(o)}</div>
+  <div class="row" style="margin-top:10px"><span class="b">${usd(o.usdt)}</span><span class="dim sm">${o.total != null ? rub(o.total) : ''}${t ? ' · <span data-until="' + t + '">' + left(t - now) + '</span>' : ''}</span></div></a>`;
+}
+function perm(n, seed) { const a = [...Array(n).keys()]; let h = 7; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0; for (let i = n - 1; i > 0; i--) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---------- экраны ----------
+function vHome() {
+  const now = Date.now(), r = E.rateInfo(S), tot = S.cards.reduce((s, c) => s + c.bal, 0), lv = E.level(S), L = E.LEVELS[lv], nx = E.LEVELS[lv + 1];
+  const pc = nx ? Math.round((S.xp - L.xp) / (nx.xp - L.xp) * 100) : 100, act = S.orders.filter(E.isActive);
+  const evs = E.activeEvents(S).map(e => `<div class="banner"><b>${esc(e.title)}</b><span>${esc(e.text)}</span></div>`).join('');
+  const blk = S.cards.filter(c => c.blockedUntil > now).map(c => `<div class="banner red"><b>Карта «${esc(c.name)}» заблокирована</b><span>${esc(c.blockReason)} · <span data-until="${c.blockedUntil}">${left(c.blockedUntil - now)}</span> · <a href="#cards">Подробнее</a></span></div>`).join('');
+  const tiles = [['analytics', 'chart', 'Аналитика', 'Прибыль и динамика'], ['cards', 'card', 'Карты', 'Балансы, блокировки'], ['scam', 'shield', 'Anti-Scam', 'Тренажёр безопасности'], ['tasks', 'task', 'Задания', 'Награды XP и HP'],
+    ['calc', 'calc', 'Калькулятор', 'Расчёт прибыли'], ['dict', 'dict', 'Словарь', 'Термины P2P'], ['career', 'star', 'Карьера', 'Уровни и репутация']];
+  return `<div class="dim sm" style="margin:4px 2px 10px">Привет, ${esc(S.player.name)}!</div>${blk}${evs}
+  <div class="card hero"><div class="dim sm">Игровые ₽ на картах</div><div class="big">${rub(tot)}</div>
+  <div class="chips"><span class="chip">${usd(S.usdt)}</span><span class="chip">${int(S.hp)} HP</span><span class="chip">${int(S.xp)} XP</span></div></div>
+  <div class="card"><div class="row"><span class="b">${esc(L.n)}</span><span class="dim sm">${nx ? int(S.xp) + ' / ' + nx.xp + ' XP' : 'Максимальный уровень'}</span></div><div class="bar"><i style="width:${pc}%"></i></div></div>
+  <div class="card"><div class="row"><div><div class="dim xs">Рыночный курс USDT (игровой)</div><div class="mid">${pr(r.ref)}</div></div><div class="r"><div class="b">${pct(r.change)}</div><div class="dim xs">за 10 мин</div></div></div>
+  ${chart('home', S.market.hist.slice(-60).map(h => ({ t: h.t, v: h.p })), pr, 'График курса')}
+  <a class="btn s" href="#market" style="margin-top:12px;display:inline-block;text-decoration:none">Открыть P2P Market</a></div>
+  ${act.length ? '<h3>Активные ордера</h3>' + act.slice(0, 3).map(orderCard).join('') : ''}
+  <h3>Разделы</h3><div class="grid2">${tiles.map(t => `<a class="tile" href="#${t[0]}">${ic(t[1])}<b>${t[2]}</b><small>${t[3]}</small></a>`).join('')}</div>
+  <p class="dim xs ctr" style="margin-top:22px">Игра-симулятор: рубли, USDT и сделки виртуальные. Реальных платежей и криптовалюты нет.</p>`;
+}
+
+function vMarket() {
+  const now = Date.now(), r = E.rateInfo(S), tab = UI.tab;
+  const seg = `<div class="seg"><button data-act="tab" data-arg="buy" class="${tab === 'buy' ? 'on' : ''}">Купить</button><button data-act="tab" data-arg="sell" class="${tab === 'sell' ? 'on' : ''}">Продать</button><button data-act="tab" data-arg="ads" class="${tab === 'ads' ? 'on' : ''}">Объявления</button></div>`;
+  const head = `<h2>P2P Market</h2><div class="dim sm">Эскроу, ордера и споры — в учебной симуляции.</div>${seg}`;
+  if (tab === 'ads') return head + vAds();
+  const cap = E.LEVELS[E.level(S)].cap, amt = parseAmt(UI.amount);
+  let list = E.getOffers(S, tab, now).filter(o => (!UI.method || o.method === UI.method) && (!(amt > 0) || (amt >= o.min && amt <= o.avail)));
+  if (UI.sort === 'rep') list = [...list].sort((a, b) => E.merchantOf(b.mid).rep - E.merchantOf(a.mid).rep);
+  const evs = E.activeEvents(S).map(e => `<div class="banner"><b>${esc(e.title)}</b><span>${esc(e.text)}</span></div>`).join('');
+  return head + evs + `<div class="card"><div class="row"><div><div class="dim xs">Рыночный курс (игровой)</div><div class="mid">${pr(r.ref)}</div></div><div class="r"><div class="b">${pct(r.change)}</div><div class="dim xs">${r.trend === 'up' ? '↗ тренд вверх' : r.trend === 'down' ? '↘ тренд вниз' : '→ без тренда'}</div></div></div>
+  ${chart('mk', S.market.hist.slice(-60).map(h => ({ t: h.t, v: h.p })), pr, 'График курса')}
+  <div class="grid3" style="margin-top:12px">${stat('Спред', (r.spreadBp / 100).toFixed(2) + '%')}${stat('Комиссия', (r.feeBp / 100).toFixed(2) + '%')}${stat('Волатильность', r.vol.toFixed(3) + '%')}</div>
+  <div class="row xs dim" style="margin-top:12px"><span>Спрос ${r.demand}%</span><span>Предложение ${r.supply}%</span></div><div class="bar" style="margin-top:4px"><i style="width:${r.demand}%"></i></div>
+  <div class="dim xs" style="margin-top:10px">Сценарий: ${esc(r.scen)} · среднее за 30 мин ${pr(r.avg)} · SMA10 ${pr(r.sma10)} · объём (симуляция) ${usd(r.volBuy)} / ${usd(r.volSell)}</div></div>
+  <div class="grid2"><div><label style="margin-top:0">Способ оплаты</label><select id="mf-method"><option value="">Все</option>${Object.keys(E.METHODS).map(k => `<option value="${k}" ${UI.method === k ? 'selected' : ''}>${esc(E.METHODS[k])}</option>`).join('')}</select></div>
+  <div><label style="margin-top:0">Мой объём, USDT</label><input id="mf-amt" inputmode="decimal" placeholder="любой" value="${esc(UI.amount)}"></div></div>
+  <div class="row" style="margin:10px 2px 12px"><span class="dim xs">Лимит ордера на вашем уровне: ${usd(cap)}</span><select id="mf-sort" style="width:auto;padding:7px 10px;font-size:13px"><option value="price" ${UI.sort === 'price' ? 'selected' : ''}>По цене</option><option value="rep" ${UI.sort === 'rep' ? 'selected' : ''}>По репутации</option></select></div>
+  ${list.length ? list.map(o => offerCard(o, cap)).join('') : '<div class="card dim sm ctr">Нет предложений под эти фильтры.</div>'}`;
+}
+function offerCard(o, cap) {
+  const mc = E.merchantOf(o.mid), tags = E.offerTags(S, o);
+  return `<button class="offer link" data-act="offer" data-arg="${esc(o.id)}" style="width:100%;text-align:left;color:#fff"><div class="row top"><div><div class="b">${esc(mc.name)}</div><div class="dim xs">★ ${mc.rep}% выполнения · ${mc.trades} сделок</div></div>
+  <div class="r"><div class="p">${pr(o.price)}</div><div class="dim xs">${esc(E.METHODS[o.method])}</div></div></div>
+  <div class="row xs dim" style="margin-top:9px"><span>Лимит ${usd(o.min)} – ${usd(Math.min(o.avail, cap))}</span><span>Доступно ${usd(o.avail)}</span></div>${tagsHtml(tags)}</button>`;
+}
+
+function vAds() {
+  const lv = E.level(S), ref = S.market.ref, now = Date.now();
+  const cardOpts = S.cards.map(c => `<option value="${esc(c.id)}">${esc(c.name)} •• ${esc(c.last4)}${c.blockedUntil > now ? ' (заблокирована)' : ''}</option>`).join('');
+  const act = S.ads.filter(a => a.status === 'active'), old = S.ads.filter(a => a.status !== 'active').slice(0, 5);
+  const form = lv < 1 ? `<div class="card ctr"><div style="width:28px;margin:0 auto 8px">${ic('lock')}</div><div class="b">Откроется на уровне «Ученик P2P»</div><div class="dim sm" style="margin-top:4px">Нужно ещё ${E.LEVELS[1].xp - S.xp} XP. Проходите уроки и задания.</div></div>` :
+    `<div class="card"><div class="b">Новое объявление</div><div class="dim xs">Средства резервируются в эскроу. Контрагенты берут объявление, если цена конкурентна. Комиссия мейкера ${E.CFG.MAKER_BP / 100}%.</div>
+    <div class="seg"><button id="ads-sell" data-act="adside" data-arg="sell" class="${UI.adSide === 'sell' ? 'on' : ''}">Продаю USDT</button><button id="ads-buy" data-act="adside" data-arg="buy" class="${UI.adSide === 'buy' ? 'on' : ''}">Покупаю USDT</button></div>
+    <label style="margin-top:0">Цена, ₽ за 1 USDT (рынок ${pr(ref)}, допустимо ±3%)</label><input id="ad-price" inputmode="decimal" value="${(ref / 100).toFixed(2)}">
+    <label>Объём, USDT</label><input id="ad-usdt" inputmode="decimal" placeholder="например 50">
+    <div class="grid2"><div><label>Мин. за сделку</label><input id="ad-min" inputmode="decimal" placeholder="5"></div><div><label>Макс. за сделку</label><input id="ad-max" inputmode="decimal" placeholder="50"></div></div>
+    <label>Способ оплаты</label><select id="ad-method">${Object.keys(E.METHODS).map(k => `<option value="${k}">${esc(E.METHODS[k])}</option>`).join('')}</select>
+    <label>Карта</label><select id="ad-card">${cardOpts}</select><div class="err" id="ad-err"></div><button class="btn" data-act="ad-create">Разместить объявление</button></div>`;
+  const adRow = a => `<div class="card"><div class="row top"><div><div class="b">${a.side === 'sell' ? 'Продажа' : 'Покупка'} · ${usd(a.usdt)} по ${pr(a.price)}</div><div class="dim xs">${esc(E.METHODS[a.method])} · исполнено ${usd(a.filled)}</div></div><span class="status ${a.status === 'active' ? 'act' : ''}">${a.status === 'active' ? 'Активно' : a.status === 'done' ? 'Исполнено' : a.status === 'expired' ? 'Истекло' : 'Снято'}</span></div>
+    ${a.status === 'active' ? `<div class="row" style="margin-top:10px"><span class="dim xs">Осталось ${usd(a.rem)} · до <span data-until="${a.exp}">${left(a.exp - now)}</span></span><button class="btn ghost s" data-act="ad-cancel" data-arg="${a.id}">Снять</button></div>` : ''}</div>`;
+  return form + (act.length ? '<h3>Активные объявления</h3>' + act.map(adRow).join('') : '') + (old.length ? '<h3>Завершённые</h3>' + old.map(adRow).join('') : '');
+}
+
+function vOrders() {
+  const act = S.orders.filter(E.isActive), done = S.orders.filter(o => !E.isActive(o) && o.source !== 'ad').slice(0, 30), ad = S.orders.filter(o => o.source === 'ad').slice(0, 10);
+  return `<h2>Ордера</h2><div class="dim sm">Все ваши сделки и их статусы.</div>
+  <h3>Активные</h3>${act.length ? act.map(orderCard).join('') : '<div class="card dim sm ctr">Активных ордеров нет. Откройте P2P Market.</div>'}
+  <h3>История</h3>${done.length ? done.map(orderCard).join('') : '<div class="card dim sm ctr">Пока пусто.</div>'}
+  ${ad.length ? '<h3>Исполнения ваших объявлений</h3>' + ad.map(o => `<div class="card"><div class="row"><span class="b">${sideLabel(o)} · №${o.id}</span><span class="b">${o.profit ? sgn(o.profit) + ' ₽' : ''}</span></div><div class="dim xs">${usd(o.usdt)} по ${pr(o.price)} · ${dt(o.createdAt)}</div></div>`).join('') : ''}`;
+}
+
+function vOrder(id) {
+  const o = E.findOrder(S, id);
+  if (!o) return back() + '<div class="card">Ордер не найден.</div>';
+  const now = Date.now(), buy = o.side === 'buy', st = o.status, mc = E.merchantOf(o.mid), card = S.cards.find(c => c.id === o.cardId);
+  const idx = buy ? ({ await_pay: 1, paid: 2, dispute: 2 }[st] || 4) : ({ await_buyer: 1, buyer_paid: 2, dispute: 2 }[st] || 4);
+  const names = buy ? ['Создан', 'Оплата', 'Подтверждение', 'Готово'] : ['Создан', 'Оплата покупателя', 'Проверка', 'Готово'];
+  const timer = st === 'await_pay' || st === 'await_buyer' ? ['Время на оплату', o.deadline] : st === 'dispute' ? ['Решение по спору', o.resolveAt] : st === 'buyer_paid' ? ['Автоспор через', o.autoAt] : null;
+  let act = '';
+  if (buy && st === 'await_pay') {
+    act = o.swap === 'pending' ? `<div class="banner red"><b>Контрагент просит другие реквизиты</b><span>Он пишет в чате, что его счёт сломан, и просит перевести деньги на другой номер.</span></div>
+      <button class="btn red" data-act="swap" data-arg="${o.id}:1">Перевести на новые реквизиты</button><button class="btn" data-act="swap" data-arg="${o.id}:0">Отказаться и продолжить по ордеру</button>`
+      : `<div class="card"><div class="dim xs">Реквизиты ордера</div><div class="b">Номер •• ${1000 + (o.id * 137) % 9000}</div><div class="dim xs" style="margin-top:4px">Это учебные реквизиты. Платите только по реквизитам ордера.</div></div>
+      <button class="btn" data-act="pay" data-arg="${o.id}">Я оплатил</button><button class="btn ghost" data-act="cancel" data-arg="${o.id}">Отменить ордер</button>`;
+  } else if (buy && st === 'paid') act = `<div class="card dim sm">Продавец проверяет оплату. Обычно это занимает до 20 секунд.</div><button class="btn ghost" data-act="dispute" data-arg="${o.id}">Открыть спор</button>`;
+  else if (!buy && st === 'await_buyer') act = `<div class="card dim sm">Ваши USDT в эскроу. Покупатель оплачивает ₽ на карту «${esc(card ? card.name : '')}».</div><button class="btn ghost" data-act="cancel" data-arg="${o.id}">Отменить ордер</button>`;
+  else if (!buy && st === 'buyer_paid') {
+    const rows = S.ledger.filter(l => l.unit === 'RUB' && l.card === o.cardId).slice(0, 4).map(l => `<div><span>${esc(KIND[l.kind] || l.kind)}${/№/.test(KIND[l.kind] || '') ? l.ref : ''}</span><b>${sgn(l.delta)} ₽</b></div>`).join('');
+    act = `<div class="receipt"><b>Скриншот от покупателя</b><br>Перевод выполнен ✓ · ${rub(o.net)} · ${clock(o.paidAt)}</div>
+      <div class="card"><div class="b">Выписка карты «${esc(card ? card.name : '')}»</div><div class="stmt">${rows}</div><div class="dim xs" style="margin-top:8px">Скриншот можно подделать. Ориентируйтесь на реальное поступление в выписке.</div></div>
+      <button class="btn" data-act="release" data-arg="${o.id}">Подтвердить получение и отпустить USDT</button><button class="btn ghost" data-act="dispute" data-arg="${o.id}">Открыть спор</button>`;
+  }
+  const rv = o.review ? `<h3>Разбор сделки</h3><div class="card">${[['Сделано правильно', o.review.ok], ['Ошибки', o.review.mistakes], ['Пропущенные признаки риска', o.review.missed], ['Как поступить', o.review.advice]].filter(x => x[1].length).map(x => `<div class="b sm" style="margin-top:8px">${x[0]}</div>${x[1].map(t => `<div class="dim sm">• ${esc(t)}</div>`).join('')}`).join('')}</div>` : '';
+  return `${back()}<div class="row"><h2>${sideLabel(o)} №${o.id}</h2>${statusChip(o)}</div>
+  <div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i < idx ? 'on' : ''}"></i>`).join('')}</div><div class="dim xs row"><span>${names[Math.min(idx, 3) - (idx === 4 ? 0 : 1)]}</span>${timer ? `<span>${timer[0]}: <b data-until="${timer[1]}">${left(timer[1] - now)}</b></span>` : ''}</div>
+  <div class="card" style="margin-top:12px">${[['Контрагент', `${esc(o.merchant)}${mc ? ' · ★ ' + mc.rep + '%' : ''}`], ['Способ оплаты', esc(E.METHODS[o.method])], ['Курс', pr(o.price)], ['Количество', usd(o.usdt)], ['Сумма', rub(o.gross)], ['Комиссия', rub(o.fee)],
+    [buy ? 'К оплате' : 'К получению', '<b>' + rub(o.total) + '</b>'], ['Спред к рынку', (o.spreadBp / 100).toFixed(2) + '%'], ['Карта', esc(card ? card.name : '—')]].map(r => `<div class="row sm" style="padding:5px 0"><span class="dim">${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>
+  ${E.isActive(o) ? `<div class="card"><div class="dim xs">Эскроу (резерв)</div><div class="b">${buy ? rub(o.total) + ' на карте' : usd(o.usdt)}</div></div>` : ''}
+  ${act}${!E.isActive(o) && o.profit ? `<div class="card row"><span class="dim">Результат по сделке</span><b>${sgn(o.profit)} ₽</b></div>` : ''}${rv}
+  <h3>Чат и события</h3>${o.msgs.map(m => `<div class="msg ${m.from}">${esc(m.text)}<div class="xs" style="opacity:.55;margin-top:2px">${clock(m.t)}</div></div>`).join('')}`;
+}
+
+function vAnalytics() {
+  const now = Date.now(), per = [[86400000, '24 ч'], [7 * 86400000, '7 дней'], [0, 'Всё время']], lv = E.level(S), a = E.analytics(S, now, UI.period), adv = lv >= 3;
+  const seg = `<div class="seg">${per.map(p => `<button data-act="period" data-arg="${p[0]}" class="${UI.period === p[0] ? 'on' : ''}">${p[1]}</button>`).join('')}</div>`;
+  const from = UI.period ? now - UI.period : 0, worth = S.stats.worth.filter(w => w.t >= from);
+  const days = []; for (let i = 6; i >= 0; i--) { const k = new Date(now - i * 86400000).toISOString().slice(0, 10); days.push([k, (S.stats.daily[k] || { profit: 0 }).profit]); }
+  const mx = Math.max(1, ...days.map(d => Math.abs(d[1])));
+  const mt = Object.entries(S.stats.byMethod);
+  return `<button class="back" data-act="back">← Назад</button><h2>Аналитика</h2>${seg}
+  <div class="grid2">${stat('Прибыль / убыток', '<span style="font-size:19px">' + sgn(a.profit) + ' ₽</span>')}${stat('Оборот', rub(a.turnover))}${stat('Сделок закрыто', a.n)}${stat('Средний результат', sgn(a.avgProfit) + ' ₽')}</div>
+  <div class="grid3" style="margin-top:10px">${stat('Завершено', a.completed)}${stat('Защищено', a.protectedN)}${stat('Потери', a.lost)}</div>
+  <h3>Динамика капитала</h3><div class="card">${chart('worth', worth.map(w => ({ t: w.t, v: w.v })), rub, 'Динамика капитала')}<div class="dim xs" style="margin-top:6px">Карты + USDT по рыночному курсу после каждой сделки.</div></div>
+  <h3>Результат по дням</h3><div class="card"><div class="bars">${days.map(d => `<div><i class="${d[1] < 0 ? 'neg' : ''}" style="height:${Math.max(2, Math.abs(d[1]) / mx * 70)}px"></i>${d[0].slice(8)}</div>`).join('')}</div></div>
+  ${adv ? `<h3>Расширенная аналитика</h3><div class="grid2">${stat('Средняя комиссия', rub(a.avgFee))}${stat('Средний спред', (a.avgSpread / 100).toFixed(2) + '%')}</div>
+  <h3>Эффективность методов оплаты</h3><div class="card">${mt.length ? mt.map(([k, v]) => `<div class="row sm" style="padding:6px 0"><span>${esc(E.METHODS[k] || k)}</span><span class="dim">${v.ok}/${v.n} успешно · ${sgn(v.profit)} ₽</span></div>`).join('') : '<div class="dim sm">Нет данных.</div>'}</div>
+  <h3>Ошибки и нарушения</h3><div class="card">${S.stats.errors.length ? S.stats.errors.slice(0, 8).map(e => `<div class="sm" style="padding:5px 0">${dt(e.t)} · ордер №${e.order} · ${esc(E.errText(e.code))}</div>`).join('') : '<div class="dim sm">Ошибок нет.</div>'}</div>`
+    : `<div class="card ctr" style="margin-top:14px"><div style="width:26px;margin:0 auto 8px">${ic('lock')}</div><div class="b">Расширенная аналитика</div><div class="dim sm">Комиссии, спреды, методы оплаты и разбор ошибок откроются на уровне «${esc(E.LEVELS[3].n)}».</div></div>`}`;
+}
+
+function vCards() {
+  const now = Date.now(), opts = S.cards.map(c => `<option value="${esc(c.id)}">${esc(c.name)} •• ${esc(c.last4)} — ${rub(c.bal - c.hold)}</option>`).join('');
+  const cardHtml = c => { const bl = c.blockedUntil > now, q = bl ? E.VERIFY[c.verifyQ] : null;
+    return `<div class="card"><div class="row top"><div><div class="b">${esc(c.name)}</div><div class="dim xs">•• ${esc(c.last4)}</div></div><span class="status ${bl ? 'bad' : ''}">${bl ? 'Заблокирована' : 'Активна'}</span></div>
+    <div class="mid" style="margin-top:10px">${rub(c.bal)}</div><div class="dim xs">В резерве (эскроу): ${rub(c.hold)} · свободно ${rub(c.bal - c.hold)}</div>
+    ${bl ? `<div class="banner red" style="margin:12px 0 0"><b>${esc(c.blockReason)}</b><span>Продажа и переводы с карты недоступны. Покупка USDT, обучение и другие карты работают. Разблокировка через <span data-until="${c.blockedUntil}">${left(c.blockedUntil - now)}</span> или после проверки безопасности.</span></div>
+    <div class="b sm" style="margin:12px 0 8px">Проверка безопасности</div><div class="sm" style="margin-bottom:8px">${esc(q.q)}</div>${q.o.map((t, i) => `<button class="opt" data-act="unblock" data-arg="${esc(c.id)}:${i}">${esc(t)}</button>`).join('')}` : ''}</div>`; };
+  const jr = S.blocks.slice(0, 8).map(b => `<div class="row sm" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>${dt(b.t)} · ${esc(S.cards.find(c => c.id === b.cardId)?.name || '')}<div class="dim xs">${esc(b.reason)}</div></span><span class="dim xs">${b.status === 'active' ? 'активна' : b.how === 'timer' ? 'снята по таймеру' : 'снята после проверки'}</span></div>`).join('');
+  const hist = S.ledger.filter(l => l.unit === 'RUB' && l.kind !== 'start').slice(0, 12).map(l => `<div class="row sm" style="padding:6px 0"><span>${esc(KIND[l.kind] || l.kind)}${/№/.test(KIND[l.kind] || '') ? l.ref : ''}<div class="dim xs">${dt(l.t)} · ${esc(S.cards.find(c => c.id === l.card)?.name || '')}</div></span><b>${sgn(l.delta)} ₽</b></div>`).join('');
+  return `${back()}<h2>Карты</h2><div class="dim sm">Блокировка действует только на одну карту.</div><div style="margin-top:10px">${S.cards.map(cardHtml).join('')}</div>
+  <h3>Перевод между своими картами</h3><div class="card"><label style="margin-top:0">С карты</label><select id="tr-from">${opts}</select><label>На карту</label><select id="tr-to">${S.cards.map((c, i) => `<option value="${esc(c.id)}" ${i === 1 ? 'selected' : ''}>${esc(c.name)} •• ${esc(c.last4)}</option>`).join('')}</select>
+  <label>Сумма, ₽</label><input id="tr-amt" inputmode="decimal" placeholder="1000"><div class="err" id="tr-err"></div><button class="btn" data-act="transfer">Перевести</button></div>
+  <h3>Журнал блокировок</h3><div class="card">${jr || '<div class="dim sm">Блокировок не было.</div>'}</div><h3>Операции по картам</h3><div class="card">${hist || '<div class="dim sm">Пока нет операций.</div>'}</div>`;
+}
+
+function vCareer() {
+  const lv = E.level(S);
+  return `${back()}<h2>Карьера</h2><div class="dim sm">Уровень растёт за качественные сделки, обучение и задания. Репутация влияет на скорость исполнения ваших объявлений.</div>
+  <div class="card" style="margin-top:12px"><div class="row"><span class="b">Репутация игрока</span><b>${S.rep.score} / 100</b></div><div class="bar"><i style="width:${S.rep.score}%"></i></div><div class="dim xs" style="margin-top:6px">Растёт за чистые сделки, падает за ошибки, отмены и необоснованные споры.</div></div>
+  ${E.LEVELS.map((L, i) => `<div class="card" style="${i > lv ? 'opacity:.55' : ''}"><div class="row"><span class="b">${i + 1}. ${esc(L.n)}</span><span class="status ${i === lv ? 'act' : ''}">${i < lv ? 'Пройден' : i === lv ? 'Сейчас' : L.xp + ' XP'}</span></div><div class="dim sm" style="margin-top:5px">${esc(L.unlock)}</div></div>`).join('')}`;
+}
+function vTasks() {
+  const cats = [...new Set(E.TASKS.map(t => t.cat))];
+  return `${back()}<h2>Задания</h2><div class="dim sm">Каждая награда выдаётся один раз.</div>${cats.map(c => `<h3>${esc(c)}</h3>${E.TASKS.filter(t => t.cat === c).map(t => `<div class="card row"><div class="sm">${S.tasks[t.id] ? '✓ ' : '○ '}${esc(t.label)}</div><div class="dim xs r" style="white-space:nowrap">+${t.xp} XP${t.hp ? '<br>+' + t.hp + ' HP' : ''}</div></div>`).join('')}`).join('')}
+  <div class="card dim sm" style="margin-top:14px">Ежедневные и недельные миссии, серии входа и сезоны появятся в следующих этапах разработки.</div>`;
+}
+
+function vLearn() {
+  const lv = E.level(S), L = E.LEVELS[lv], nx = E.LEVELS[lv + 1], pc = nx ? Math.round((S.xp - L.xp) / (nx.xp - L.xp) * 100) : 100;
+  return `<h2>P2P Academy</h2><div class="dim sm">Уроки, тесты и опыт (XP). Награда за урок выдаётся один раз.</div>
+  <div class="card" style="margin-top:12px"><div class="row"><span class="b">${esc(L.n)}</span><span class="dim sm">${int(S.xp)} XP</span></div><div class="bar"><i style="width:${pc}%"></i></div></div>
+  ${vVideos()}
+  ${COURSES.map(c => { const done = c.lessons.filter(l => S.academy.done[l.id]).length;
+    return `<div class="card"><div class="row"><span class="b">${esc(c.title)}</span><span class="dim xs">${done} / ${c.lessons.length}</span></div><div style="margin-top:10px">${c.lessons.map(l => `<a class="opt link" href="#lesson-${l.id}" style="text-decoration:none;display:flex;justify-content:space-between"><span>${esc(l.title)}</span><span>${S.academy.done[l.id] ? '✓' : '→'}</span></a>`).join('')}</div></div>`; }).join('')}
+  <div class="grid2"><a class="tile" href="#scam">${ic('shield')}<b>Anti-Scam</b><small>Тренажёр безопасности</small></a><a class="tile" href="#dict">${ic('dict')}<b>Словарь</b><small>Термины P2P</small></a></div>`;
+}
+const tgFooter = () => `<div class="ctr" style="margin:22px 0 4px"><div class="dim sm">В телеграмме много полезной информации</div><a class="btn ghost s" href="${esc(TELEGRAM_URL)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;text-decoration:none">Открыть канал</a></div>`;
+function vVideos() {
+  if (!LESSON_VIDEOS.length) return '';
+  const ok = !!S.flags.sub;
+  return `<h3>Видеоуроки Wayfsa</h3>${LESSON_VIDEOS.map(v => `<a class="card link vid" href="#video-${v.id}"><img src="${v.poster}" alt=""><div><div class="b">${esc(v.title)}</div><div class="dim xs">${esc(v.dur)} · ${ok ? 'Открыт' : 'Откроется после подписки'}</div></div></a>`).join('')}${tgFooter()}`;
+}
+function vVideo(id) {
+  const v = LESSON_VIDEOS.find(x => x.id === id);
+  if (!v) return back() + '<div class="card">Видео не найдено.</div>';
+  if (!S.flags.sub) return `${back()}<div class="card ctr"><div style="width:28px;margin:0 auto 8px">${ic('lock')}</div><div class="b">Видео откроется после подписки на канал</div></div>${tgFooter()}`;
+  return `<button class="back" data-act="nav" data-arg="learn">← К урокам</button><h2>${esc(v.title)}</h2><video class="player" controls playsinline preload="metadata" poster="${v.poster}" src="${esc(v.file)}"></video><div class="dim xs" style="margin:8px 2px">Длительность ${esc(v.dur)}. Если видео не загружается, проверьте интернет и попробуйте снова.</div>${tgFooter()}`;
+}
+function findLesson(id) { for (const c of COURSES) { const l = c.lessons.find(x => x.id === id); if (l) return l; } return null; }
+function vLesson(id) {
+  const l = findLesson(id); if (!l) return back() + '<div class="card">Урок не найден.</div>';
+  const done = !!S.academy.done[id], q = UI.quiz && UI.quiz.id === id ? UI.quiz : null, order = perm(l.quiz.options.length, id);
+  return `<button class="back" data-act="nav" data-arg="learn">← К курсам</button><h2>${esc(l.title)}</h2><div class="sm" style="line-height:1.5;color:#e6e6e6;margin:8px 2px 14px">${esc(l.text)}</div>
+  <div class="card"><div class="b sm">Пример</div><div class="dim sm" style="margin-top:5px">${esc(l.example)}</div></div><div class="card"><div class="b sm">Частая ошибка</div><div class="dim sm" style="margin-top:5px">${esc(l.mistake)}</div></div>
+  <h3>Проверь себя</h3><div class="sm" style="margin-bottom:10px">${esc(l.quiz.q)}</div>
+  ${order.map(i => `<button class="opt ${q && q.pick === i ? (i === l.quiz.correct ? 'ok' : 'no') : ''}" data-act="lq" data-arg="${id}:${i}">${esc(l.quiz.options[i])}</button>`).join('')}
+  <div class="sm" style="min-height:22px;margin:4px 2px">${q ? (q.pick === l.quiz.correct ? '✓ Верно!' : '✗ Неверно, попробуйте ещё раз.') : ''}</div>
+  <button class="btn" data-act="lesson-done" data-arg="${id}" ${done || !(q && q.pick === l.quiz.correct) ? 'disabled' : ''}>${done ? 'Урок уже пройден' : 'Завершить урок (+10 XP)'}</button>`;
+}
+function vScam() {
+  const n = Object.keys(S.scam).length, ok = Object.values(S.scam).filter(x => x.ok).length;
+  return `${back()}<h2>Anti-Scam</h2><div class="dim sm">Как бы вы поступили? Первый ответ засчитывается, за верный — +5 XP.</div><div class="dim sm" style="margin:6px 2px 12px">Отвечено: ${n} из ${ANTISCAM.length} · верно: ${ok}</div>
+  ${ANTISCAM.map(s => { const a = S.scam[s.id]; return `<div class="card"><div class="sm" style="margin-bottom:10px">${esc(s.q)}</div>${perm(s.options.length, s.id).map(i => `<button class="opt ${a && i === s.correct ? 'ok' : ''} ${a && a.pick === i && i !== s.correct ? 'no' : ''}" data-act="scam" data-arg="${s.id}:${i}" ${a ? 'disabled' : ''}>${esc(s.options[i])}</button>`).join('')}
+    ${a ? `<div class="sm dim" style="margin-top:6px"><b style="color:#fff">${a.ok ? '✓ Верно.' : '✗ Неверно.'}</b> ${esc(s.explain)}</div>` : ''}</div>`; }).join('')}`;
+}
+function dictList() { const q = UI.dq.trim().toLowerCase(); const l = DICTIONARY.filter(d => d.term.toLowerCase().includes(q)); return l.map(d => `<div class="card"><div class="b">${esc(d.term)}</div><div class="sm" style="margin:6px 0">${esc(d.simple)}</div><div class="dim sm">${esc(d.pro)}</div><div class="dim sm" style="font-style:italic;margin-top:6px">Пример: ${esc(d.example)}</div></div>`).join('') || '<div class="dim sm">Ничего не найдено.</div>'; }
+const vDict = () => `${back()}<h2>Словарь P2P</h2><input id="dq" placeholder="Поиск термина…" value="${esc(UI.dq)}" style="margin:10px 0 14px"><div id="dl">${dictList()}</div>`;
+function vCalc() {
+  const f = (id, l, p) => `<label>${l}</label><input id="${id}" class="cf" inputmode="decimal" placeholder="${p}">`;
+  return `${back()}<h2>Калькулятор прибыли</h2><div class="dim sm">Расчёт по введённым цифрам, без связи с игровым рынком.</div>${f('cc-amt', 'Сумма покупки, ₽', '50000')}${f('cc-buy', 'Цена покупки, ₽ за 1 USDT', '92.00')}${f('cc-sell', 'Цена продажи, ₽ за 1 USDT', '93.50')}${f('cc-fb', 'Комиссия покупки, %', '0')}${f('cc-fs', 'Комиссия продажи, %', '0')}<div class="card" id="cc-res" style="margin-top:16px"></div>`;
+}
+function calcRun() {
+  const v = id => parseFloat(String($(id).value).replace(',', '.')) || 0, amt = v('cc-amt'), buy = v('cc-buy'), sell = v('cc-sell'), fb = v('cc-fb') / 100, fs = v('cc-fs') / 100, box = $('cc-res');
+  if (!(amt > 0 && buy > 0 && sell > 0)) { box.innerHTML = '<div class="dim sm">Заполните сумму, цену покупки и цену продажи.</div>'; return; }
+  const u = amt / buy * (1 - fb), gross = u * sell, net = gross * (1 - fs), profit = net - amt, f = x => x.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  box.innerHTML = `<div class="row sm" style="padding:4px 0"><span>Куплено USDT</span><span>${f(u)}</span></div><div class="row sm" style="padding:4px 0"><span>Сумма продажи</span><span>${f(net)} ₽</span></div><div class="row sm" style="padding:4px 0"><span>Комиссии</span><span>${f(amt * fb + gross * fs)} ₽</span></div>
+  <div class="row b" style="padding-top:10px;border-top:1px solid var(--line);margin-top:6px"><span>${profit >= 0 ? 'Чистая прибыль' : 'Убыток'}</span><span>${profit >= 0 ? '+' : '−'}${f(Math.abs(profit))} ₽</span></div><div class="dim xs" style="margin-top:4px">Рентабельность ${(profit / amt * 100).toFixed(2)}%</div>`;
+  if (!S.flags.calc) { S.flags.calc = 1; E.checkTasks(S, Date.now()); save(); }
+}
+
+function vProfile() {
+  const code = E.exportCode(S);
+  return `<h2>Профиль</h2><div class="card"><div class="row"><div><div class="b" style="font-size:18px">${esc(S.player.name)}</div><div class="dim xs">ID игрока: ${esc(S.player.id)}</div></div><button class="btn ghost s" data-act="rename">Сменить имя</button></div>
+  <div class="chips"><span class="chip">${esc(E.LEVELS[E.level(S)].n)}</span><span class="chip">Репутация ${S.rep.score}</span></div></div>
+  <div class="grid2"><a class="tile" href="#career">${ic('star')}<b>Карьера</b><small>Уровни и репутация</small></a><a class="tile" href="#tasks">${ic('task')}<b>Задания</b><small>Награды</small></a></div>
+  <h3>Сохранение прогресса</h3><div class="card"><div class="sm">Прогресс хранится <b>в этом браузере</b>. Серверного хранения пока нет, поэтому сохраните код восстановления: с ним профиль можно перенести на другое устройство.</div>
+  ${storageOk ? '' : '<div class="banner red" style="margin-top:10px"><b>Браузер не сохраняет данные</b><span>Возможно, включён приватный режим. Прогресс пропадёт при закрытии вкладки.</span></div>'}
+  <label>Код восстановления</label><textarea id="pf-code" readonly>${esc(code)}</textarea><button class="btn ghost" data-act="copy-code" style="margin-top:8px">Скопировать код</button>
+  <label>Восстановить из кода (заменит текущий прогресс)</label><textarea id="pf-import" placeholder="BIP2.…"></textarea><div class="err" id="pf-err"></div><button class="btn ghost" data-act="import">Восстановить</button></div>
+  <h3>О версии</h3><div class="card sm"><div class="b">Работает:</div><div class="dim">Гостевой профиль, P2P Market (покупка и продажа, фильтры, свои объявления), ордера с эскроу, таймерами и спорами, живой курс с событиями, карты и блокировки отдельных карт, аналитика, карьера, Academy, Anti-Scam, задания.</div>
+  <div class="b" style="margin-top:8px">Ещё не сделано:</div><div class="dim">Серверное хранение и вход с любого устройства, админ-панель, платные пакеты Academy (150 и 300 HP), видео и экзамены, расширенный Anti-Scam, ежедневные миссии и серии, сезоны, офлайн-турниры, рефералы и промокоды.</div></div>
+  <button class="btn red" data-act="reset-ask" style="margin-top:14px">Сбросить прогресс</button><p class="dim xs ctr" style="margin-top:16px">BANDITS IN P2P — игра-симулятор. Деньги, USDT, HP и XP виртуальные. Реальных платежей и криптовалютных операций нет.</p>`;
+}
+
+const VIEWS = { home: vHome, market: vMarket, orders: vOrders, order: vOrder, analytics: vAnalytics, cards: vCards, career: vCareer, tasks: vTasks, learn: vLearn, lesson: vLesson, video: vVideo, scam: vScam, dict: vDict, calc: vCalc, profile: vProfile };
+const NAV = [['home', 'home', 'Главная'], ['market', 'market', 'Рынок'], ['orders', 'orders', 'Ордера'], ['learn', 'learn', 'Учёба'], ['profile', 'user', 'Профиль']];
+function route() { const h = location.hash.slice(1) || 'home', i = h.indexOf('-'); return i < 0 ? [h, ''] : [h.slice(0, i), h.slice(i + 1)]; }
+function render() {
+  if (!S) return;
+  const [n, a] = route(), f = VIEWS[n] || vHome;
+  if (n === 'dict' && !S.flags.dict) { S.flags.dict = 1; E.checkTasks(S, Date.now()); save(); }
+  $('screen').innerHTML = f(a); hookCharts(); chrome(n);
+  if (n === 'calc') calcRun();
+}
+function chrome(n) {
+  const unread = S.notes.some(x => !x.read), cur = { order: 'orders', lesson: 'learn', video: 'learn' }[n] || n;
+  $('nav').innerHTML = NAV.map(x => `<button class="${x[0] === cur ? 'on' : ''}" data-act="nav" data-arg="${x[0]}" aria-label="${x[2]}">${ic(x[1])}${x[2]}</button>`).join('');
+  $('ibs').innerHTML = `<a class="ib" href="${esc(TELEGRAM_URL)}" target="_blank" rel="noopener" aria-label="Telegram">${ic('tg')}</a><button class="ib" data-act="bell" aria-label="Уведомления">${ic('bell')}${unread ? '<span class="dot"></span>' : ''}</button>`;
+}
+
+// ---------- окна ----------
+function openSheet(h) { $('sheet').innerHTML = h; $('sheet-bg').classList.add('on'); }
+function closeSheet() { $('sheet-bg').classList.remove('on'); $('sheet').innerHTML = ''; }
+let toastT; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3400); }
+const fail = r => toast(ERR[r.error] || 'Не удалось выполнить действие.');
+
+function openOffer(id) {
+  const side = UI.tab, off = (S.market.offers[side] || []).find(o => o.id === id);
+  if (!off) { toast(ERR.offer_gone); render(); return; }
+  const mc = E.merchantOf(off.mid), now = Date.now(), cap = E.LEVELS[E.level(S)].cap, maxU = Math.min(off.avail, cap), buy = side === 'buy';
+  const cards = S.cards.map(c => { const bl = c.blockedUntil > now; return `<option value="${esc(c.id)}" ${!buy && bl ? 'disabled' : ''}>${esc(c.name)} •• ${esc(c.last4)} — ${rub(c.bal - c.hold)}${bl ? ' (заблокирована)' : ''}</option>`; }).join('');
+  openSheet(`<div class="row top"><div><div class="b" style="font-size:18px">${buy ? 'Купить у' : 'Продать'} ${esc(mc.name)}</div><div class="dim xs">★ ${mc.rep}% · ${mc.trades} сделок · ${esc(E.METHODS[off.method])}</div></div><button class="back" data-act="sheet-close">✕</button></div>${tagsHtml(E.offerTags(S, off))}
+  <div class="card" style="margin-top:12px"><div class="row"><span class="dim">Курс</span><b>${pr(off.price)}</b></div><div class="row dim xs" style="margin-top:4px"><span>Лимит ${usd(off.min)} – ${usd(maxU)}</span><span>Рынок ${pr(S.market.ref)}</span></div></div>
+  <input type="hidden" id="ord-offer" value="${esc(id)}"><label style="margin-top:0">Количество USDT</label><input id="ord-amt" inputmode="decimal" value="${(off.min / 100).toFixed(2)}">
+  <label>${buy ? 'Карта для оплаты' : 'Карта для получения ₽'}</label><select id="ord-card">${cards}</select>
+  <div class="card" id="ord-sum" style="margin-top:12px"></div><div class="err" id="ord-err"></div><button class="btn" data-act="ord-create">${buy ? 'Создать ордер на покупку' : 'Создать ордер на продажу'}</button>
+  <div class="dim xs" style="margin-top:10px">${buy ? 'Ваши ₽ резервируются на карте. USDT поступят после подтверждения продавца.' : 'Ваши USDT резервируются в эскроу. Отпустите их только после реального поступления ₽ на карту.'}</div>`);
+  ordSum();
+}
+function ordSum() {
+  const el = $('ord-sum'); if (!el) return; const side = UI.tab, off = (S.market.offers[side] || []).find(o => o.id === $('ord-offer').value), u = parseAmt($('ord-amt').value);
+  if (!off || !(u > 0)) { el.innerHTML = '<div class="dim sm">Введите количество USDT.</div>'; return; }
+  const q = E.quote(S, side, off.price, u), buy = side === 'buy';
+  el.innerHTML = `<div class="row sm"><span class="dim">Сумма</span><span>${rub(q.gross)}</span></div><div class="row sm" style="margin-top:5px"><span class="dim">Комиссия ${(q.feeBp / 100).toFixed(2)}%</span><span>${rub(q.fee)}</span></div><div class="row sm" style="margin-top:5px"><span class="dim">Отличие от рынка</span><span>${(q.spreadBp / 100).toFixed(2)}%</span></div>
+  <div class="row b" style="margin-top:9px;padding-top:9px;border-top:1px solid var(--line)"><span>${buy ? 'К оплате' : 'К получению'}</span><span>${rub(q.total)}</span></div>`;
+}
+function openNotes() {
+  openSheet(`<div class="row"><b style="font-size:18px">Уведомления</b><button class="back" data-act="sheet-close">✕</button></div><div style="margin-top:12px">${S.notes.length ? S.notes.slice(0, 30).map(n => `<div class="card" style="padding:12px"><div class="sm">${esc(n.text)}</div><div class="dim xs" style="margin-top:4px">${dt(n.t)}</div></div>`).join('') : '<div class="dim sm">Пока нет уведомлений.</div>'}</div>`);
+  S.notes.forEach(n => { n.read = true; }); save(); chrome(route()[0]);
+}
+function openTutorial() {
+  openSheet(`<b style="font-size:19px">Как играть</b><div class="sm" style="line-height:1.55;margin-top:10px">
+  <p><b>1. Купите USDT</b> в разделе «Рынок»: ваши ₽ резервируются, а продавец подтверждает оплату.</p><p><b>2. Следите за курсом и событиями.</b> Спред и комиссия съедают часть прибыли, поэтому ищите выгодные предложения и проверяйте контрагента.</p>
+  <p><b>3. Продавайте USDT</b>, но отпускайте их только после того, как деньги реально поступили на карту. Скриншоты можно подделать.</p><p><b>4. Учитесь и выполняйте задания</b>, чтобы получать XP, HP и открывать новые возможности.</p></div>
+  <p class="dim xs">Всё в игре виртуальное. Реальных денег и криптовалюты здесь нет.</p><button class="btn" data-act="sheet-close">Начать</button>`);
+}
+
+// ---------- регистрация ----------
+function showOnboard(broken) {
+  $('onboard').innerHTML = `<svg width="64" height="64" viewBox="0 0 220 220"><circle cx="110" cy="110" r="95" fill="none" stroke="#fff" stroke-width="8"/><line x1="110" y1="45" x2="110" y2="75" stroke="#fff" stroke-width="12"/><line x1="110" y1="145" x2="110" y2="175" stroke="#fff" stroke-width="12"/></svg>
+  <div style="font-weight:900;font-size:22px;letter-spacing:.5px;margin:12px 0 4px">BANDITS IN P2P</div><div class="dim sm ctr" style="margin-bottom:20px">Обучающая игра-симулятор P2P-торговли.<br>Регистрация не нужна: создайте гостевой профиль.</div>
+  ${broken ? '<div class="banner red" style="width:100%;max-width:340px"><b>Сохранённый прогресс повреждён</b><span>Его копия сохранена в браузере. Введите код восстановления или начните заново.</span></div>' : ''}
+  <div style="width:100%;max-width:340px"><label style="margin-top:0">Игровое имя</label><input id="ob-name" maxlength="20" placeholder="Например, Волк" autocomplete="off"><div class="err" id="ob-err"></div><button class="btn" data-act="ob-start" style="margin-top:6px">Начать игру</button>
+  <button class="btn ghost" data-act="ob-toggle">У меня есть код восстановления</button><div id="ob-restore" style="display:none"><textarea id="ob-code" placeholder="BIP2.…" style="margin-top:10px"></textarea><button class="btn ghost" data-act="ob-restore">Восстановить</button></div></div>
+  <p class="dim xs ctr" style="max-width:320px;margin-top:18px">Все деньги и сделки в игре виртуальные. Прогресс хранится в этом браузере.</p>`;
+  $('onboard').classList.add('on');
+}
+function showGate() {
+  $('onboard').innerHTML = `<svg class="i" width="56" height="56" viewBox="0 0 24 24" style="margin-bottom:16px"><path d="${ICONS.tg}"/></svg>
+  <div style="font-weight:900;font-size:22px;text-align:center;margin-bottom:10px">Игра пока недоступна</div>
+  <div class="sm ctr" style="max-width:320px;line-height:1.5;color:#ddd">Чтобы начать играть, подпишитесь на наш Telegram-канал. После подписки откроется игра и два видеоурока от Wayfsa.</div>
+  <div style="width:100%;max-width:340px;margin-top:24px"><button class="btn" data-act="gate-open">Подписаться на канал</button><button class="btn ghost" id="gate-ok" data-act="gate-ok" disabled>Я подписался</button></div>
+  <p class="dim sm ctr" style="max-width:320px;margin-top:26px">В телеграмме много полезной информации</p>`;
+  $('onboard').classList.add('on');
+}
+function startGame(first) {
+  $('onboard').classList.remove('on'); lastNote = S.notes.reduce((m, n) => Math.max(m, n.id), 0); save(); if (!location.hash) location.hash = '#home'; render();
+  if (GATE && !S.flags.sub) { UI.firstPending = !!first; showGate(); } else if (first) openTutorial();
+}
+
+// ---------- действия ----------
+const ACT = {
+  nav: a => { location.hash = '#' + a; closeSheet(); }, back: () => { history.length > 1 ? history.back() : (location.hash = '#home'); }, 'sheet-close': closeSheet,
+  tab: a => { UI.tab = a; render(); },
+  offer: a => openOffer(a),
+  'ord-create': () => {
+    const side = UI.tab, u = parseAmt($('ord-amt').value), r = E.createOrder(S, { side, offerId: $('ord-offer').value, usdt: u, cardId: $('ord-card').value }, Date.now());
+    if (!r.ok) { $('ord-err').textContent = ERR[r.error] || 'Не удалось создать ордер.'; if (r.error === 'offer_gone') { closeSheet(); render(); } return; }
+    save(); closeSheet(); location.hash = '#order-' + r.order.id; render();
+  },
+  pay: a => { const r = E.markPaid(S, a, Date.now()); r.ok ? commit() : fail(r); },
+  cancel: a => { const r = E.cancelOrder(S, a, Date.now()); r.ok ? commit() : fail(r); },
+  swap: a => { const [id, f] = a.split(':'), r = E.answerSwap(S, id, f === '1', Date.now()); r.ok ? commit() : fail(r); },
+  release: a => openSheet(`<b style="font-size:18px">Отпустить USDT?</b><p class="sm dim" style="line-height:1.5">Вы проверили выписку карты и видите зачисление? Действие необратимо: если денег нет, USDT будут потеряны.</p><button class="btn" data-act="release-yes" data-arg="${esc(a)}">Да, деньги поступили</button><button class="btn ghost" data-act="sheet-close">Ещё проверю</button>`),
+  'release-yes': a => { closeSheet(); const r = E.releaseUsdt(S, a, Date.now()); r.ok ? commit() : fail(r); },
+  dispute: a => { const r = E.openDispute(S, a, Date.now()); r.ok ? commit() : fail(r); },
+  adside: a => { UI.adSide = a; $('ads-sell').classList.toggle('on', a === 'sell'); $('ads-buy').classList.toggle('on', a === 'buy'); },
+  'ad-create': () => {
+    const r = E.createAd(S, { side: UI.adSide, price: parseAmt($('ad-price').value), usdt: parseAmt($('ad-usdt').value), min: parseAmt($('ad-min').value), max: parseAmt($('ad-max').value), method: $('ad-method').value, cardId: $('ad-card').value }, Date.now());
+    if (!r.ok) { $('ad-err').textContent = ERR[r.error] || 'Проверьте поля формы.'; return; } commit(); toast('Объявление размещено');
+  },
+  'ad-cancel': a => { const r = E.cancelAd(S, a, Date.now()); r.ok ? commit() : fail(r); },
+  unblock: a => { const [id, i] = a.split(':'), r = E.verifyUnblock(S, id, Number(i), Date.now()); r.ok ? (commit(), toast('Карта разблокирована')) : (commit(), fail(r)); },
+  transfer: () => { const r = E.transferCards(S, $('tr-from').value, $('tr-to').value, parseAmt($('tr-amt').value), Date.now()); if (!r.ok) { $('tr-err').textContent = ERR[r.error] || 'Проверьте сумму и карты.'; return; } commit(); toast('Перевод выполнен'); },
+  period: a => { UI.period = Number(a); render(); },
+  lq: a => { const [id, i] = a.split(':'); UI.quiz = { id, pick: Number(i) }; render(); },
+  'lesson-done': a => { const r = E.completeLesson(S, a, Date.now()); UI.quiz = null; if (r.ok) toast('Урок пройден! +10 XP'); commit(); location.hash = '#learn'; },
+  scam: a => { const [id, i] = a.split(':'), s = ANTISCAM.find(x => x.id === id); if (!s || S.scam[id]) return; const pick = Number(i); const r = E.answerScam(S, id, pick === s.correct, Date.now()); if (r.ok) S.scam[id].pick = pick; commit(); },
+  bell: openNotes,
+  'copy-code': () => { const t = $('pf-code'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast('Код скопирован'), () => toast('Выделите код и скопируйте вручную')); },
+  import: () => { const s = E.importCode($('pf-import').value); if (!s) { $('pf-err').textContent = 'Код неверный или повреждён.'; return; } openSheet(`<b style="font-size:18px">Заменить текущий прогресс?</b><p class="sm dim">Профиль «${esc(s.player.name)}» (${esc(s.player.id)}) заменит текущий. Это нельзя отменить.</p><button class="btn" data-act="import-yes">Заменить</button><button class="btn ghost" data-act="sheet-close">Отмена</button>`); UI.pending = s; },
+  'import-yes': () => { if (UI.pending) { S = UI.pending; UI.pending = null; closeSheet(); startGame(false); toast('Прогресс восстановлен'); } },
+  'reset-ask': () => openSheet(`<b style="font-size:18px">Сбросить весь прогресс?</b><p class="sm dim">Профиль, балансы и достижения будут удалены. Чтобы подтвердить, введите слово СБРОС.</p><input id="rs-word" placeholder="СБРОС"><div class="err" id="rs-err"></div><button class="btn red" data-act="reset-do">Удалить прогресс</button><button class="btn ghost" data-act="sheet-close">Отмена</button>`),
+  'reset-do': () => { if ($('rs-word').value.trim().toUpperCase() !== 'СБРОС') { $('rs-err').textContent = 'Введите слово СБРОС.'; return; } try { localStorage.removeItem(KEY); } catch (e) { /* ничего */ } S = null; closeSheet(); location.hash = ''; $('screen').innerHTML = ''; showOnboard(false); },
+  rename: () => openSheet(`<b style="font-size:18px">Новое имя</b><input id="rn-name" maxlength="20" value="${esc(S.player.name)}" style="margin-top:12px"><div class="err" id="rn-err"></div><button class="btn" data-act="rename-do">Сохранить</button><button class="btn ghost" data-act="sheet-close">Отмена</button>`),
+  'rename-do': () => { const n = $('rn-name').value.trim(); if (!/^[\p{L}\p{N} _.-]{2,20}$/u.test(n)) { $('rn-err').textContent = 'От 2 до 20 символов: буквы, цифры, пробел, _ . -'; return; } S.player.name = n; closeSheet(); commit(); },
+  'gate-open': () => { try { if (TG && TG.openTelegramLink) TG.openTelegramLink(TELEGRAM_URL); else window.open(TELEGRAM_URL, '_blank', 'noopener'); } catch (e) { /* ссылка не открылась */ } const b = $('gate-ok'); if (b) b.disabled = false; },
+  'gate-ok': () => {
+    S.flags.sub = 1; E.note(S, Date.now(), 'Спасибо за подписку! Игра открыта, а в разделе «Учёба» появились два видеоурока от Wayfsa.', 'task'); lastNote = S.notes[0].id;
+    $('onboard').classList.remove('on'); save(); render(); toast('Игра открыта. Видеоуроки в разделе «Учёба»');
+    if (UI.firstPending) { UI.firstPending = false; openTutorial(); }
+  },
+  'ob-toggle': () => { $('ob-restore').style.display = 'block'; },
+  'ob-start': () => { const n = $('ob-name').value.trim(); if (!/^[\p{L}\p{N} _.-]{2,20}$/u.test(n)) { $('ob-err').textContent = 'От 2 до 20 символов: буквы, цифры, пробел, _ . -'; return; } S = E.newState(n, Date.now()); if (GATE) E.note(S, Date.now(), 'Игра недоступна, пока вы не подпишетесь на Telegram-канал. За подписку вы получите два видеоурока от Wayfsa.', 'task'); startGame(true); },
+  'ob-restore': () => { const s = E.importCode($('ob-code').value); if (!s) { $('ob-err').textContent = 'Код неверный или повреждён.'; return; } S = s; startGame(false); }
+};
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[href^="https://t.me/"]');
+  if (l && TG && TG.openTelegramLink) { e.preventDefault(); TG.openTelegramLink(l.href); return; }
+  const t = e.target.closest('[data-act]'); if (!t || !ACT[t.dataset.act]) return; e.preventDefault(); ACT[t.dataset.act](t.dataset.arg, t); });
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'ord-amt') ordSum(); else if (id === 'dq') { UI.dq = e.target.value; $('dl').innerHTML = dictList(); } else if (e.target.classList.contains('cf')) calcRun();
+});
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'mf-method') { UI.method = e.target.value; render(); } else if (id === 'mf-amt') { UI.amount = e.target.value; render(); } else if (id === 'mf-sort') { UI.sort = e.target.value; render(); }
+});
+$('sheet-bg').addEventListener('click', e => { if (e.target.id === 'sheet-bg') closeSheet(); });
+addEventListener('hashchange', () => { scrollTo(0, 0); render(); });
+
+// ---------- цикл ----------
+const editing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('screen').contains(a); };
+function loop() {
+  if (!S) return;
+  const now = Date.now(), before = S.rev;
+  E.tick(S, now);
+  if (S.rev !== before) {
+    save();
+    const fresh = S.notes.filter(n => n.id > lastNote);
+    if (fresh.length) { lastNote = Math.max(...fresh.map(n => n.id)); toast(fresh[0].text); }
+    if (!editing() && route()[0] !== 'video') render(); else chrome(route()[0]);
+  }
+  document.querySelectorAll('[data-until]').forEach(el => { el.textContent = left(Number(el.dataset.until) - now); });
+}
+setInterval(loop, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
+
+(function boot() {
+  const r = loadSaved();
+  if (r.s) { S = r.s; startGame(false); loop(); } else showOnboard(r.broken);
+})();
+
+</script>
+</body>
+</html>
